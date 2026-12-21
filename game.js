@@ -235,44 +235,36 @@ addBox(4.2, 0.12, -15, 1.4, 0.2, 100, pavementMaterial);
     // Main building
     addBox(x, 1.8, z, 5, 3.6, 4, houseMaterial);
 
-    // COMPLETE GABLED ROOF
-const roofSideMaterial = new THREE.MeshStandardMaterial({
+    // TRADITIONAL PEAKED ROOF
+const roofMaterialDark = new THREE.MeshStandardMaterial({
   color: 0x292832,
-  roughness: 1
+  roughness: 1,
+  side: THREE.DoubleSide
 });
 
-// Roof geometry
-const roofShape = new THREE.BufferGeometry();
-
-const vertices = new Float32Array([
-  // Left slope
-  -2.8, 0, 2.3,
-   0, 1.8, 2.3,
-   0, 1.8, -2.3,
-
-  -2.8, 0, 2.3,
-   0, 1.8, -2.3,
-  -2.8, 0, -2.3,
-
-  // Right slope
-   0, 1.8, 2.3,
-   2.8, 0, 2.3,
-   2.8, 0, -2.3,
-
-   0, 1.8, 2.3,
-   2.8, 0, -2.3,
-   0, 1.8, -2.3
-]);
-
-roofShape.setAttribute(
-  "position",
-  new THREE.BufferAttribute(vertices, 3)
+// Left roof slope
+const leftRoof = new THREE.Mesh(
+  new THREE.BoxGeometry(3.2, 0.16, 4.5),
+  roofMaterialDark
 );
-roofShape.computeVertexNormals();
 
-const roof = new THREE.Mesh(roofShape, roofSideMaterial);
-roof.position.set(x, 3.7, z);
-scene.add(roof);
+leftRoof.position.set(x - 0.8, 4.5, z);
+leftRoof.rotation.z = -0.55;
+scene.add(leftRoof);
+
+// Right roof slope
+const rightRoof = new THREE.Mesh(
+  new THREE.BoxGeometry(3.2, 0.16, 4.5),
+  roofMaterialDark
+);
+
+rightRoof.position.set(x + 0.8, 4.5, z);
+rightRoof.rotation.z = 0.55;
+scene.add(rightRoof);
+
+// Ridge cap
+addBox(x, 5.35, z, 0.18, 0.18, 4.7, roofMaterialDark);
+    
     // Front door
 // WOODEN FRONT DOOR
 const doorMaterial = new THREE.MeshStandardMaterial({
