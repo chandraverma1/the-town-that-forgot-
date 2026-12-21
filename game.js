@@ -25,106 +25,166 @@ function showBeginning() {
 }
 
 
+
 function showTown() {
-  game.innerHTML = `
-    <div class="town-scene">
+  game.innerHTML = "";
 
-      <div class="clouds"></div>
-      <div class="distant-buildings"></div>
+  game.style.padding = "0";
+  game.style.display = "block";
+  game.style.width = "100%";
+  game.style.height = "100vh";
+  game.style.overflow = "hidden";
 
-      <div class="telephone-wire wire-one"></div>
-      <div class="telephone-wire wire-two"></div>
-      <div class="telephone-pole pole-one"></div>
-      <div class="telephone-pole pole-two"></div>
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x101525);
+  scene.fog = new THREE.Fog(0x101525, 12, 55);
 
-      <div class="streetlight">
-        <div class="streetlight-glow"></div>
-      </div>
+  const camera = new THREE.PerspectiveCamera(
+    70,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    100
+  );
 
-      <!-- LEFT HOUSE -->
-      <div class="house house-one">
-        <div class="chimney"></div>
-        <div class="roof"></div>
-        <div class="roof-detail"></div>
-        <div class="gutter"></div>
+  camera.position.set(0, 1.7, 8);
+  camera.lookAt(0, 1.7, 0);
 
-        <div class="brickwork brick-one"></div>
-        <div class="brickwork brick-two"></div>
-        <div class="brickwork brick-three"></div>
+  const renderer = new THREE.WebGLRenderer({
+    antialias: false
+  });
 
-        <div class="house-window">
-          <div class="window-cross"></div>
-        </div>
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(1);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-        <div class="house-window window-two boarded">
-          <div class="board board-one"></div>
-          <div class="board board-two"></div>
-        </div>
+  game.appendChild(renderer.domElement);
 
-        <div class="house-door">
-          <div class="door-handle"></div>
-        </div>
+  // NIGHT LIGHTING
+  const ambientLight = new THREE.AmbientLight(0x667080, 1.2);
+  scene.add(ambientLight);
 
-        <div class="house-number">17</div>
-      </div>
+  const moonLight = new THREE.DirectionalLight(0x8796c0, 1.5);
+  moonLight.position.set(-5, 12, 5);
+  scene.add(moonLight);
 
-      <!-- RIGHT HOUSE -->
-      <div class="house house-two">
-        <div class="chimney"></div>
-        <div class="roof"></div>
-        <div class="roof-detail"></div>
-        <div class="gutter"></div>
+  // MATERIALS
+  const roadMaterial = new THREE.MeshStandardMaterial({
+    color: 0x252936,
+    roughness: 1
+  });
 
-        <div class="brickwork brick-one"></div>
-        <div class="brickwork brick-two"></div>
+  const groundMaterial = new THREE.MeshStandardMaterial({
+    color: 0x34313b,
+    roughness: 1
+  });
 
-        <div class="house-window">
-          <div class="window-cross"></div>
-        </div>
+  const houseMaterial = new THREE.MeshStandardMaterial({
+    color: 0x51414a,
+    roughness: 1
+  });
 
-        <div class="house-door">
-          <div class="door-handle"></div>
-        </div>
+  const roofMaterial = new THREE.MeshStandardMaterial({
+    color: 0x242432,
+    roughness: 1
+  });
 
-        <div class="house-number">19</div>
-      </div>
+  const windowMaterial = new THREE.MeshStandardMaterial({
+    color: 0xd2a66f,
+    emissive: 0xb77b36,
+    emissiveIntensity: 1.5
+  });
 
-      <!-- STREET DETAILS -->
-      <div class="town-ground"></div>
-      <div class="town-road"></div>
-      <div class="road-line"></div>
+  // GROUND
+  function addBox(x, y, z, width, height, depth, material) {
+    const geometry = new THREE.BoxGeometry(width, height, depth);
+    const object = new THREE.Mesh(geometry, material);
+    object.position.set(x, y, z);
+    scene.add(object);
+    return object;
+  }
 
-      <div class="sidewalk sidewalk-one"></div>
-      <div class="sidewalk sidewalk-two"></div>
-      
-      <div class="manhole"></div>
-      
-      <div class="street-crack crack-one"></div>
-      <div class="street-crack crack-two"></div>
-      
-      <div class="litter litter-paper"></div>
-      <div class="litter litter-bottle"></div>
-      <div class="litter litter-can"></div>
+  addBox(0, -0.2, -15, 100, 0.4, 100, groundMaterial);
 
-<div class="wet-patch wet-one"></div>
-<div class="wet-patch wet-two"></div>
+  // ROAD
+  addBox(0, 0.02, -15, 7, 0.08, 100, roadMaterial);
 
+  // ROAD MARKINGS
+  for (let z = 5; z > -50; z -= 7) {
+    addBox(0, 0.08, z, 0.12, 0.02, 3, 
+      new THREE.MeshStandardMaterial({ color: 0xaaa18c })
+    );
+  }
 
-      <!-- SMALL STORY DETAILS -->
-      <div class="street-sign">MAIN STREET</div>
-      <div class="missing-poster">
-        <span>MISSING</span>
-        <span>HAVE YOU SEEN HIM?</span>
-      </div>
-      <div class="newspaper">THE DAILY NEWS</div>
+  // HOUSES
+  function addHouse(x, z) {
+    // Main building
+    addBox(x, 1.8, z, 5, 3.6, 4, houseMaterial);
 
-      <div class="fog fog-one"></div>
-      <div class="fog fog-two"></div>
+    // Roof
+    const roof = new THREE.Mesh(
+      new THREE.ConeGeometry(3.8, 2, 4),
+      roofMaterial
+    );
 
-      <div class="town-caption">WELCOME TO TOWN</div>
+    roof.position.set(x, 4.5, z);
+    roof.rotation.y = Math.PI / 4;
+    scene.add(roof);
 
-    </div>
-  `;
+    // Front door
+    addBox(x, 1, z + 2.04, 0.9, 2, 0.12, roofMaterial);
+
+    // Windows
+    addBox(x - 1.4, 2.3, z + 2.06, 0.8, 1, 0.1, windowMaterial);
+    addBox(x + 1.4, 2.3, z + 2.06, 0.8, 1, 0.1, windowMaterial);
+
+    // Chimney
+    addBox(x + 1.5, 5.2, z - 0.8, 0.6, 1.5, 0.6, roofMaterial);
+  }
+
+  // Houses on both sides of the road
+  for (let z = 0; z > -45; z -= 11) {
+    addHouse(-7, z);
+    addHouse(7, z);
+  }
+
+  // STREETLIGHTS
+  function addStreetlight(x, z) {
+    const poleMaterial = new THREE.MeshStandardMaterial({
+      color: 0x242432
+    });
+
+    const bulbMaterial = new THREE.MeshBasicMaterial({
+      color: 0xe5bd83
+    });
+
+    addBox(x, 2.5, z, 0.12, 5, 0.12, poleMaterial);
+    addBox(x + 0.45, 5, z, 1, 0.12, 0.12, poleMaterial);
+    addBox(x + 0.9, 4.85, z, 0.25, 0.3, 0.25, bulbMaterial);
+
+    const light = new THREE.PointLight(0xd5a66c, 18, 12);
+    light.position.set(x + 0.9, 4.7, z);
+    scene.add(light);
+  }
+
+  for (let z = 2; z > -45; z -= 18) {
+    addStreetlight(-4.5, z);
+    addStreetlight(4.5, z - 8);
+  }
+
+  // ANIMATION
+  function animate() {
+    requestAnimationFrame(animate);
+    renderer.render(scene, camera);
+  }
+
+  animate();
+
+  // RESIZE
+  window.onresize = function() {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  };
 }
 
 showTitle();
