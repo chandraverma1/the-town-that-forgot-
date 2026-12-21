@@ -163,6 +163,18 @@ camera.rotation.x = playerPitch;
   // ROAD
   addBox(0, 0.02, -15, 7, 0.08, 100, roadMaterial);
 
+  // PAVEMENTS
+const pavementMaterial = new THREE.MeshStandardMaterial({
+  color: 0x55515a,
+  roughness: 1
+});
+
+// Left pavement
+addBox(-4.2, 0.12, -15, 1.4, 0.2, 100, pavementMaterial);
+
+// Right pavement
+addBox(4.2, 0.12, -15, 1.4, 0.2, 100, pavementMaterial);
+
   // ROAD MARKINGS
   for (let z = 5; z > -50; z -= 7) {
     addBox(0, 0.08, z, 0.12, 0.02, 3, 
