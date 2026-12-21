@@ -123,30 +123,50 @@ camera.rotation.x = playerPitch;
   scene.add(moonLight);
 
   // WEATHERED WALL TEXTURE
+// AGED BRICK WALL TEXTURE
 const wallCanvas = document.createElement("canvas");
-wallCanvas.width = 256;
-wallCanvas.height = 256;
+wallCanvas.width = 512;
+wallCanvas.height = 512;
 
-const wallContext = wallCanvas.getContext("2d");
+const ctx = wallCanvas.getContext("2d");
 
-wallContext.fillStyle = "#51414a";
-wallContext.fillRect(0, 0, 256, 256);
+// Mortar
+ctx.fillStyle = "#62534f";
+ctx.fillRect(0, 0, 512, 512);
 
-// Add subtle dirt and uneven colour
-for (let i = 0; i < 1800; i++) {
-  const x = Math.random() * 256;
-  const y = Math.random() * 256;
-  const shade = Math.random() > 0.5 ? 80 : 25;
+// Individual bricks
+for (let row = 0; row < 20; row++) {
+  const offset = row % 2 === 0 ? 0 : -32;
 
-  wallContext.fillStyle = `rgba(${shade}, ${shade}, ${shade}, 0.12)`;
-  wallContext.fillRect(x, y, 3, 3);
+  for (let col = 0; col < 9; col++) {
+    const x = col * 64 + offset;
+    const y = row * 26;
+
+    const shades = ["#795c55", "#87645b", "#684e49", "#927168"];
+    const shade = shades[Math.floor(Math.random() * shades.length)];
+
+    ctx.fillStyle = shade;
+    ctx.fillRect(x + 2, y + 2, 60, 22);
+
+    // Worn patches
+    ctx.fillStyle = "rgba(35, 30, 32, 0.25)";
+    ctx.fillRect(x + 5, y + 5, Math.random() * 30, 3);
+  }
 }
+
+// Damp staining
+const stain = ctx.createLinearGradient(0, 0, 0, 512);
+stain.addColorStop(0, "rgba(20, 25, 30, 0.05)");
+stain.addColorStop(1, "rgba(15, 18, 25, 0.55)");
+
+ctx.fillStyle = stain;
+ctx.fillRect(0, 0, 512, 512);
 
 const wallTexture = new THREE.CanvasTexture(wallCanvas);
 wallTexture.colorSpace = THREE.SRGBColorSpace;
 wallTexture.wrapS = THREE.RepeatWrapping;
 wallTexture.wrapT = THREE.RepeatWrapping;
-wallTexture.repeat.set(2, 2);
+wallTexture.repeat.set(1, 1);
   
   // MATERIALS
   const roadMaterial = new THREE.MeshStandardMaterial({
