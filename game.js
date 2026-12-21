@@ -35,6 +35,9 @@ let recordsDoorOpen = false;
 let motelDoorOpen = false;
 let roomNineUnlocked = false;
 
+let insideRoomNine = false;
+let roomNineBuilt = false;
+
 const keys = Object.create(null);
 const colliders = [];
 const interactables = [];
