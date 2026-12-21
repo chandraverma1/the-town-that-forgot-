@@ -131,17 +131,17 @@ const flashlight = new THREE.SpotLight(
   1
 );
 
-// Attach the light to the camera
-camera.add(flashlight);
-flashlight.position.set(0, 0, 0);
-
-// Attach flashlight target to camera so it follows your view
 const flashlightTarget = new THREE.Object3D();
+
+camera.add(flashlight);
 camera.add(flashlightTarget);
 
+flashlight.position.set(0, 0, 0);
 flashlightTarget.position.set(0, 0, -20);
+
 flashlight.target = flashlightTarget;
-  scene.add(camera);
+
+scene.add(camera);
 
   // WEATHERED WALL TEXTURE
 // AGED BRICK WALL TEXTURE
