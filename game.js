@@ -122,6 +122,32 @@ camera.rotation.x = playerPitch;
   moonLight.position.set(-5, 12, 5);
   scene.add(moonLight);
 
+  // WEATHERED WALL TEXTURE
+const wallCanvas = document.createElement("canvas");
+wallCanvas.width = 256;
+wallCanvas.height = 256;
+
+const wallContext = wallCanvas.getContext("2d");
+
+wallContext.fillStyle = "#51414a";
+wallContext.fillRect(0, 0, 256, 256);
+
+// Add subtle dirt and uneven colour
+for (let i = 0; i < 1800; i++) {
+  const x = Math.random() * 256;
+  const y = Math.random() * 256;
+  const shade = Math.random() > 0.5 ? 80 : 25;
+
+  wallContext.fillStyle = `rgba(${shade}, ${shade}, ${shade}, 0.12)`;
+  wallContext.fillRect(x, y, 3, 3);
+}
+
+const wallTexture = new THREE.CanvasTexture(wallCanvas);
+wallTexture.colorSpace = THREE.SRGBColorSpace;
+wallTexture.wrapS = THREE.RepeatWrapping;
+wallTexture.wrapT = THREE.RepeatWrapping;
+wallTexture.repeat.set(2, 2);
+  
   // MATERIALS
   const roadMaterial = new THREE.MeshStandardMaterial({
     color: 0x252936,
