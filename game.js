@@ -92,18 +92,17 @@ function showTown() {
       <div class="town-road"></div>
       <div class="road-line"></div>
 
+      <div class="sidewalk sidewalk-one"></div>
+      <div class="sidewalk sidewalk-two"></div>
       
-<div class="sidewalk sidewalk-one"></div>
-<div class="sidewalk sidewalk-two"></div>
-
-<div class="manhole"></div>
-
-<div class="street-crack crack-one"></div>
-<div class="street-crack crack-two"></div>
-
-<div class="litter litter-paper"></div>
-<div class="litter litter-bottle"></div>
-<div class="litter litter-can"></div>
+      <div class="manhole"></div>
+      
+      <div class="street-crack crack-one"></div>
+      <div class="street-crack crack-two"></div>
+      
+      <div class="litter litter-paper"></div>
+      <div class="litter litter-bottle"></div>
+      <div class="litter litter-can"></div>
 
 <div class="wet-patch wet-one"></div>
 <div class="wet-patch wet-two"></div>
