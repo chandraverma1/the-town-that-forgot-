@@ -50,25 +50,33 @@ function showTown() {
 // PLAYER MOVEMENT
 const keys = {};
 
-const movementSpeed = 0.09;
-const turnSpeed = 0.035;
+const movementSpeed = 0.07;
+const turnSpeed = 0.025;
 
 let playerRotation = 0;
 
-document.addEventListener("keydown", function(event) {
-  keys[event.key.toLowerCase()] = true;
-});
+function keyDown(event) {
+  const key = event.key.toLowerCase();
 
-document.addEventListener("keyup", function(event) {
+  if (["w", "a", "s", "d", "arrowleft", "arrowright"].includes(key)) {
+    event.preventDefault();
+    keys[key] = true;
+  }
+}
+
+function keyUp(event) {
   keys[event.key.toLowerCase()] = false;
-});
+}
 
-window.addEventListener("blur", function() {
+function clearKeys() {
   for (const key in keys) {
     keys[key] = false;
   }
-});
+}
 
+window.addEventListener("keydown", keyDown);
+window.addEventListener("keyup", keyUp);
+window.addEventListener("blur", clearKeys);
   camera.position.set(0, 1.7, 8);
   camera.lookAt(0, 1.7, 0);
 
@@ -195,47 +203,49 @@ window.addEventListener("blur", function() {
   }
 
   // ANIMATION
-  function animate() {
-    requestAnimationFrame(animate);
-    // TURN LEFT AND RIGHT
-if (keys["arrowleft"]) playerRotation += turnSpeed;
-if (keys["arrowright"]) playerRotation -= turnSpeed;
+const clock = new THREE.Clock();
 
-camera.rotation.order = "YXZ";
-camera.rotation.y = playerRotation;
+function animate() {
+  requestAnimationFrame(animate);
 
-// MOVEMENT DIRECTIONS
-const forwardX = -Math.sin(playerRotation);
-const forwardZ = -Math.cos(playerRotation);
+  const delta = Math.min(clock.getDelta(), 0.05);
+  const move = movementSpeed * delta * 60;
+  const turn = turnSpeed * delta * 60;
 
-const rightX = Math.cos(playerRotation);
-const rightZ = -Math.sin(playerRotation);
+  if (keys["arrowleft"]) playerRotation += turn;
+  if (keys["arrowright"]) playerRotation -= turn;
 
-// WALK FORWARD
-if (keys["w"]) {
-  camera.position.x += forwardX * movementSpeed;
-  camera.position.z += forwardZ * movementSpeed;
-}
+  camera.rotation.order = "YXZ";
+  camera.rotation.y = playerRotation;
 
-// WALK BACKWARD
-if (keys["s"]) {
-  camera.position.x -= forwardX * movementSpeed;
-  camera.position.z -= forwardZ * movementSpeed;
-}
+  const forwardX = -Math.sin(playerRotation);
+  const forwardZ = -Math.cos(playerRotation);
 
-// STRAFE LEFT
-if (keys["a"]) {
-  camera.position.x -= rightX * movementSpeed;
-  camera.position.z -= rightZ * movementSpeed;
-}
+  const rightX = Math.cos(playerRotation);
+  const rightZ = -Math.sin(playerRotation);
 
-// STRAFE RIGHT
-if (keys["d"]) {
-  camera.position.x += rightX * movementSpeed;
-  camera.position.z += rightZ * movementSpeed;
-}
-    renderer.render(scene, camera);
+  if (keys["w"]) {
+    camera.position.x += forwardX * move;
+    camera.position.z += forwardZ * move;
   }
+
+  if (keys["s"]) {
+    camera.position.x -= forwardX * move;
+    camera.position.z -= forwardZ * move;
+  }
+
+  if (keys["a"]) {
+    camera.position.x -= rightX * move;
+    camera.position.z -= rightZ * move;
+  }
+
+  if (keys["d"]) {
+    camera.position.x += rightX * move;
+    camera.position.z += rightZ * move;
+  }
+
+  renderer.render(scene, camera);
+}
 
   animate();
 
