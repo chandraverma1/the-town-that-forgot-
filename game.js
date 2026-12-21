@@ -110,8 +110,8 @@ renderer.domElement.addEventListener("click", function() {
 );
 
   camera.rotation.order = "YXZ";
-  camera.rotation.y = playerRotation;
-  camera.rotation.x = playerPitch;
+camera.rotation.y = playerRotation;
+camera.rotation.x = playerPitch;
 });
 
   // NIGHT LIGHTING
