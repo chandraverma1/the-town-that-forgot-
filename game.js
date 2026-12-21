@@ -160,9 +160,10 @@ wallTexture.repeat.set(2, 2);
   });
 
   const houseMaterial = new THREE.MeshStandardMaterial({
-    color: 0x51414a,
-    roughness: 1
-  });
+  map: wallTexture,
+  color: 0xffffff,
+  roughness: 1
+});
 
   const roofMaterial = new THREE.MeshStandardMaterial({
     color: 0x242432,
