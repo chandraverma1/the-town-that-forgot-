@@ -24,8 +24,6 @@ function showBeginning() {
   document.getElementById("continue-button").onclick = showTown;
 }
 
-
-
 function showTown() {
   game.innerHTML = "";
 
