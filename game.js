@@ -235,35 +235,32 @@ addBox(4.2, 0.12, -15, 1.4, 0.2, 100, pavementMaterial);
     // Main building
     addBox(x, 1.8, z, 5, 3.6, 4, houseMaterial);
 
-    // TRADITIONAL PEAKED ROOF
+    // PROPER GABLED ROOF
 const roofMaterialDark = new THREE.MeshStandardMaterial({
   color: 0x292832,
   roughness: 1,
   side: THREE.DoubleSide
 });
 
-// Left roof slope
+// Left slope: low at the left edge, high at the centre
 const leftRoof = new THREE.Mesh(
-  new THREE.BoxGeometry(3.8, 0.35, 5.2),
+  new THREE.BoxGeometry(3.2, 0.25, 4.8),
   roofMaterialDark
 );
 
-leftRoof.position.set(x - 0.8, 4.5, z);
-leftRoof.rotation.z = -0.55;
+leftRoof.position.set(x - 0.8, 4.35, z);
+leftRoof.rotation.z = 0.48;
 scene.add(leftRoof);
 
-// Right roof slope
+// Right slope: high at the centre, low at the right edge
 const rightRoof = new THREE.Mesh(
-  new THREE.BoxGeometry(3.8, 0.35, 5.2),
+  new THREE.BoxGeometry(3.2, 0.25, 4.8),
   roofMaterialDark
 );
 
-rightRoof.position.set(x + 0.8, 4.5, z);
-rightRoof.rotation.z = 0.55;
+rightRoof.position.set(x + 0.8, 4.35, z);
+rightRoof.rotation.z = -0.48;
 scene.add(rightRoof);
-
-// Ridge cap
-addBox(x, 5.35, z, 0.3, 0.3, 5.4, roofMaterialDark);
     
     // Front door
 // WOODEN FRONT DOOR
