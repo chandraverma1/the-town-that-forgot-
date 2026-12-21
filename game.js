@@ -143,6 +143,7 @@ flashlightTarget.position.set(0, 1.5, -20);
 scene.add(flashlightTarget);
 
 flashlight.target = flashlightTarget;
+  scene.add(camera);
 
   // WEATHERED WALL TEXTURE
 // AGED BRICK WALL TEXTURE
