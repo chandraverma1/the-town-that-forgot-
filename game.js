@@ -1092,13 +1092,25 @@ function makeBuilding(options = {}) {
       );
     }
   } else {
+      if (right < width / 2) {
     addCollider(
-      x,
+      x + (right + width / 2) / 2,
       z + frontZ,
-      width / 2,
+      (width / 2 - right) / 2,
       0.25
     );
   }
+} else {
+  addCollider(
+    x,
+    z + frontZ,
+    width / 2,
+    0.25
+  );
+}
+
+return group;
+}
 
   return group;
 }
