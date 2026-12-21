@@ -122,6 +122,22 @@ camera.rotation.x = playerPitch;
   const moonLight = new THREE.DirectionalLight(0x75809b, 0.8);
   moonLight.position.set(-5, 12, 5);
   scene.add(moonLight);
+  // PLAYER FLASHLIGHT
+const flashlight = new THREE.SpotLight(
+  0xffe8c2,
+  80,
+  35,
+  Math.PI / 7,
+  0.45,
+  1.5
+);
+
+flashlight.position.set(0, 0, 0);
+flashlight.target.position.set(0, 0, -1);
+
+camera.add(flashlight);
+camera.add(flashlight.target);
+scene.add(camera);
 
   // WEATHERED WALL TEXTURE
 // AGED BRICK WALL TEXTURE
