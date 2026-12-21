@@ -229,11 +229,23 @@ wallTexture.repeat.set(1, 1);
 
   addBox(0, -0.2, -15, 100, 0.4, 100, groundMaterial);
 
-  // ROAD
-addBox(0, 0.02, -15, 7, 0.08, 100, roadMaterial);
+  // TOWN ROAD NETWORK
 
-// CROSS STREET — BETWEEN THE FIRST TWO ROWS OF HOUSES
-addBox(0, 0.07, -5.5, 50, 0.12, 7, roadMaterial);
+// Main street
+addBox(0, 0.02, -25, 9, 0.08, 100, roadMaterial);
+
+// Road running across the town
+addBox(0, 0.02, -25, 100, 0.08, 9, roadMaterial);
+
+// Side street on the left
+addBox(-25, 0.02, -5, 9, 0.08, 45, roadMaterial);
+
+// Side street on the right
+addBox(25, 0.02, -45, 9, 0.08, 45, roadMaterial);
+
+// Road leading towards the outskirts
+addBox(0, 0.02, -75, 9, 0.08, 50, roadMaterial);
+  
   // PAVEMENTS
 const pavementMaterial = new THREE.MeshStandardMaterial({
   color: 0x55515a,
@@ -342,10 +354,7 @@ addWindow(x + 1.4);
   }
 
   // Houses on both sides of the road
-  for (let z = 0; z > -45; z -= 11) {
-    addHouse(-7, z);
-    addHouse(7, z);
-  }
+  
 
   // STREETLIGHTS
   function addStreetlight(x, z) {
