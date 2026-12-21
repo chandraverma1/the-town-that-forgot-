@@ -36,8 +36,9 @@ function showTown() {
   game.style.overflow = "hidden";
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x101525);
-  scene.fog = new THREE.Fog(0x101525, 12, 55);
+  // HEAVY NIGHT FOG
+scene.background = new THREE.Color(0x090e19);
+scene.fog = new THREE.FogExp2(0x171d2b, 0.035);
 
   const camera = new THREE.PerspectiveCamera(
     70,
@@ -115,10 +116,10 @@ camera.rotation.x = playerPitch;
 });
 
   // NIGHT LIGHTING
-  const ambientLight = new THREE.AmbientLight(0x667080, 1.2);
+  const ambientLight = new THREE.AmbientLight(0x414b60, 0.65);
   scene.add(ambientLight);
 
-  const moonLight = new THREE.DirectionalLight(0x8796c0, 1.5);
+  const moonLight = new THREE.DirectionalLight(0x75809b, 0.8);
   moonLight.position.set(-5, 12, 5);
   scene.add(moonLight);
 
