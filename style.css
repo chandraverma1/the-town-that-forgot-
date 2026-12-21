@@ -150,3 +150,16 @@ button:hover {
   height: 55px;
   background: #29243f;
 }
+
+
+/* NIGHT SKY STARS */
+
+.town-scene {
+  background-image:
+    radial-gradient(circle, #f5d9e8 2px, transparent 2px),
+    radial-gradient(circle, #b9a5d6 2px, transparent 2px),
+    linear-gradient(to bottom, #171b35 0%, #292c4b 65%, #49345e 65%);
+  background-size: 90px 90px, 130px 130px, 100% 100%;
+  background-position: 10px 15px, 55px 45px, 0 0;
+}
+
