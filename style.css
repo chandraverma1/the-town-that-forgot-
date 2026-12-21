@@ -7,164 +7,49 @@
 
 body {
   margin: 0;
-  min-height: 100vh;
-  background: #171b35;
-  color: #f3e8ff;
+  background: #101629;
+  color: #eee2e8;
   font-family: 'Press Start 2P', monospace;
-  display: flex;
-  justify-content: center;
-  align-items: center;
   text-align: center;
 }
 
 #game {
   width: 100%;
   min-height: 100vh;
-  padding: 40px 20px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  background:
-    linear-gradient(
-      to bottom,
-      #171b35 0%,
-      #292c4b 72%,
-      #49345e 72%,
-      #49345e 100%
-    );
+  padding: 30px 20px;
+  background: linear-gradient(#101629, #29283f);
 }
 
 h1 {
   max-width: 850px;
-  font-size: clamp(22px, 5vw, 46px);
+  font-size: clamp(20px, 5vw, 42px);
   line-height: 1.8;
-  color: #f5d9e8;
-  text-shadow: 4px 4px #49345e;
+  color: #e6dce5;
 }
 
 p {
-  font-size: 11px;
-  line-height: 2.2;
   max-width: 600px;
-  color: #c4badb;
+  font-size: 10px;
+  line-height: 2.3;
+  color: #b9b1c2;
 }
 
 button {
-  margin-top: 35px;
-  padding: 18px 25px;
-  background: #a75c91;
-  border: 4px solid #e8b7d5;
-  color: white;
+  margin-top: 30px;
+  padding: 18px 24px;
+  background: #393149;
+  border: 2px solid #a69aaa;
+  color: #eee2e8;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 10px;
   cursor: pointer;
 }
 
-button:hover {
-  background: #c47eac;
-}
-
-
-/* THE TOWN ENVIRONMENT */
-
-.town-scene {
-  position: relative;
-  width: 100%;
-  height: 100vh;
-  min-height: 500px;
-  overflow: hidden;
-  background: linear-gradient(
-    to bottom,
-    #171b35 0%,
-    #292c4b 65%,
-    #49345e 65%
-  );
-  image-rendering: pixelated;
-}
-
-.town-ground {
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  height: 35%;
-  background: #49345e;
-}
-
-.town-road {
-  position: absolute;
-  bottom: 0;
-  left: 38%;
-  width: 24%;
-  height: 35%;
-  background: #29263e;
-}
-
-.town-road::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 10%;
-  height: 90%;
-  border-left: 4px dashed #82718e;
-}
-
-
-/* TOWN HOUSES */
-
-.house {
-  position: absolute;
-  bottom: 35%;
-  width: 150px;
-  height: 115px;
-  background: #594267;
-  border: 5px solid #29243f;
-}
-
-.house::before {
-  content: "";
-  position: absolute;
-  top: -55px;
-  left: -10px;
-  width: 150px;
-  height: 55px;
-  background: #302944;
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-}
-
-.house-window {
-  position: absolute;
-  top: 25px;
-  left: 20px;
-  width: 28px;
-  height: 35px;
-  background: #e6a9b7;
-  border: 4px solid #29243f;
-}
-
-.house-door {
-  position: absolute;
-  bottom: 0;
-  right: 20px;
-  width: 30px;
-  height: 55px;
-  background: #29243f;
-}
-
-
-/* NIGHT SKY STARS */
-
-.town-scene {
-  background-image:
-    radial-gradient(circle, #f5d9e8 2px, transparent 2px),
-    radial-gradient(circle, #b9a5d6 2px, transparent 2px),
-    linear-gradient(to bottom, #171b35 0%, #292c4b 65%, #49345e 65%);
-  background-size: 90px 90px, 130px 130px, 100% 100%;
-  background-position: 10px 15px, 55px 45px, 0 0;
-}
-
-
-/* DARK, EERIE TOWN */
+/* TOWN */
 
 .town-scene {
   position: relative;
@@ -172,51 +57,42 @@ button:hover {
   height: 100vh;
   min-height: 600px;
   overflow: hidden;
-  background:
-    linear-gradient(
-      to bottom,
-      #101629 0%,
-      #191d35 48%,
-      #29283f 72%,
-      #373047 100%
-    );
+  background: linear-gradient(
+    to bottom,
+    #101629 0%,
+    #1b2035 45%,
+    #29283b 75%,
+    #343044 100%
+  );
   image-rendering: pixelated;
 }
 
-/* OVERCAST SKY */
+/* Clouded night sky */
 
 .clouds {
   position: absolute;
   inset: 0 0 35%;
   background:
-    radial-gradient(ellipse at 20% 30%, #41405755, transparent 45%),
-    radial-gradient(ellipse at 75% 45%, #39374f66, transparent 50%);
+    radial-gradient(ellipse at 20% 30%, #53506455, transparent 45%),
+    radial-gradient(ellipse at 75% 45%, #45425666, transparent 50%);
 }
 
-/* DISTANT TOWN SILHOUETTES */
+/* Distant buildings */
 
 .distant-buildings {
   position: absolute;
   bottom: 34%;
   width: 100%;
-  height: 110px;
-  opacity: .65;
-  background:
-    linear-gradient(90deg,
-      transparent 0 3%,
-      #25283d 3% 10%,
-      transparent 10% 14%,
-      #25283d 14% 23%,
-      transparent 23% 29%,
-      #25283d 29% 37%,
-      transparent 37% 62%,
-      #25283d 62% 70%,
-      transparent 70% 77%,
-      #25283d 77% 87%,
-      transparent 87%);
+  height: 120px;
+  opacity: .7;
+  background: repeating-linear-gradient(
+    90deg,
+    #202438 0 70px,
+    transparent 70px 110px
+  );
 }
 
-/* HOUSES */
+/* Houses */
 
 .house {
   position: absolute;
@@ -229,9 +105,7 @@ button:hover {
   box-shadow: 8px 8px 0 #11152666;
 }
 
-.house-one {
-  left: 12%;
-}
+.house-one { left: 12%; }
 
 .house-two {
   left: 70%;
@@ -255,9 +129,9 @@ button:hover {
   left: 22px;
   width: 28px;
   height: 38px;
-  background: #d5ae79;
+  background: #c4a47b;
   border: 4px solid #252438;
-  box-shadow: 0 0 15px #d5ae7933;
+  box-shadow: 0 0 12px #c4a47b44;
 }
 
 .window-two {
@@ -276,7 +150,7 @@ button:hover {
   border: 3px solid #1a1b2c;
 }
 
-/* GROUND AND ROAD */
+/* Ground and road */
 
 .town-ground {
   position: absolute;
@@ -301,14 +175,13 @@ button:hover {
 .road-line {
   position: absolute;
   bottom: 0;
-  left: 49.8%;
+  left: 50%;
   height: 30%;
   border-left: 3px dashed #777184;
   z-index: 4;
-  opacity: .6;
 }
 
-/* TELEPHONE POLES */
+/* Telephone poles and wires */
 
 .telephone-pole {
   position: absolute;
@@ -332,14 +205,11 @@ button:hover {
 .pole-one { left: 8%; }
 .pole-two { right: 9%; height: 230px; }
 
-/* WIRES */
-
 .telephone-wire {
   position: absolute;
   height: 2px;
   background: #111729;
   z-index: 5;
-  opacity: .9;
 }
 
 .wire-one {
@@ -356,7 +226,7 @@ button:hover {
   transform: rotate(1deg);
 }
 
-/* STREETLIGHT */
+/* Streetlight */
 
 .streetlight {
   position: absolute;
@@ -385,8 +255,8 @@ button:hover {
   left: 54px;
   width: 13px;
   height: 14px;
-  background: #d5bd91;
-  box-shadow: 0 0 22px 8px #d5bd9144;
+  background: #c4ad87;
+  box-shadow: 0 0 22px 8px #c4ad8744;
 }
 
 .streetlight-glow {
@@ -395,11 +265,11 @@ button:hover {
   left: 20px;
   width: 160px;
   height: 240px;
-  background: #d5bd9110;
+  background: #c4ad8710;
   clip-path: polygon(35% 0, 65% 0, 100% 100%, 0 100%);
 }
 
-/* LOW FOG */
+/* Fog */
 
 .fog {
   position: absolute;
@@ -414,18 +284,16 @@ button:hover {
 .fog-one { bottom: 30%; }
 .fog-two { bottom: 18%; opacity: .65; }
 
-/* LOCATION TEXT */
+/* Location text */
 
 .town-caption {
   position: absolute;
   bottom: 5%;
   width: 100%;
   z-index: 7;
-  text-align: center;
   color: #bdb2c8;
   font-size: 10px;
   letter-spacing: 4px;
-  text-shadow: 2px 2px #171725;
 }
 
 @media (max-width: 600px) {
@@ -438,9 +306,5 @@ button:hover {
     transform: scale(.55);
     transform-origin: bottom left;
     left: 73%;
-  }
-
-  .town-caption {
-    font-size: 8px;
   }
 }
