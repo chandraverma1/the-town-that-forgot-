@@ -1065,13 +1065,6 @@ function makeBuilding(options = {}) {
     depth / 2
   );
 
-  addCollider(
-    x + width / 2,
-    z,
-    0.25,
-    depth / 2
-  );
-
   /// Front-wall collision: leave a gap where the entrance door is.
 if (frontDoor) {
   const left = doorX - doorWidth / 2;
