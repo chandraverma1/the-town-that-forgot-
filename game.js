@@ -265,6 +265,23 @@ addBox(4.2, 0.12, -15, 1.4, 0.2, 100, pavementMaterial);
     );
   }
 
+  // TOWN SQUARE
+const squareMaterial = new THREE.MeshStandardMaterial({
+  color: 0x55504a,
+  roughness: 1
+});
+
+addBox(0, 0.03, -25, 25, 0.1, 25, squareMaterial);
+
+// Small central fountain
+const fountainMaterial = new THREE.MeshStandardMaterial({
+  color: 0x777875,
+  roughness: 0.9
+});
+
+addBox(0, 0.35, -25, 3, 0.7, 3, fountainMaterial);
+addBox(0, 0.85, -25, 2.2, 0.3, 2.2, fountainMaterial);
+  
   // HOUSES
   function addHouse(x, z) {
     // Main building
