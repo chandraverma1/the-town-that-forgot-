@@ -55,6 +55,9 @@ const turnSpeed = 0.025;
 
 let playerRotation = 0;
 
+  let playerPitch = 0;
+const mouseSensitivity = 0.002;
+
 function keyDown(event) {
   const key = event.key.toLowerCase();
 
@@ -93,6 +96,22 @@ window.addEventListener("blur", clearKeys);
   // MOUSE LOOK
 renderer.domElement.addEventListener("click", function() {
   renderer.domElement.requestPointerLock();
+});
+
+  document.addEventListener("mousemove", function(event) {
+  if (document.pointerLockElement !== renderer.domElement) return;
+
+  playerRotation -= event.movementX * mouseSensitivity;
+  playerPitch -= event.movementY * mouseSensitivity;
+
+  playerPitch = Math.max(
+    -Math.PI / 2,
+    Math.min(Math.PI / 2, playerPitch)
+);
+
+  camera.rotation.order = "YXZ";
+  camera.rotation.y = playerRotation;
+  camera.rotation.x = playerPitch;
 });
 
   // NIGHT LIGHTING
