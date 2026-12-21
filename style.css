@@ -777,3 +777,122 @@ button {
   z-index: 9;
 }
 
+
+/* STREETLIGHT POSITION FIX */
+
+.streetlight {
+  position: absolute;
+  bottom: 34%;
+  left: 56%;
+  width: 7px;
+  height: 220px;
+  background: #292638;
+  z-index: 7;
+}
+
+.streetlight::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -2px;
+  width: 65px;
+  height: 6px;
+  background: #292638;
+}
+
+.streetlight::after {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 54px;
+  width: 13px;
+  height: 14px;
+  background: #e3c58c;
+  box-shadow: 0 0 18px 7px #e3c58c66;
+  z-index: 9;
+}
+
+/* Glow directly beneath the bulb */
+.streetlight-glow {
+  position: absolute;
+  top: 5px;
+  left: 48px;
+  width: 100px;
+  height: 230px;
+  background: linear-gradient(
+    to bottom,
+    #e3c58c35,
+    #e3c58c12 45%,
+    transparent
+  );
+  clip-path: polygon(35% 0, 65% 0, 100% 100%, 0 100%);
+  z-index: 6;
+}
+
+
+/* STREET OBJECT VISIBILITY FIX */
+
+.town-scene {
+  isolation: isolate;
+}
+
+.town-ground {
+  z-index: 2;
+}
+
+.town-road {
+  z-index: 3;
+}
+
+.sidewalk {
+  z-index: 4;
+}
+
+.manhole,
+.street-crack,
+.litter,
+.wet-patch {
+  position: absolute;
+  display: block;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.litter-paper {
+  bottom: 12%;
+  left: 38%;
+  width: 32px;
+  height: 22px;
+  background: #d0c3a6;
+  border: 2px solid #62594e;
+}
+
+.litter-bottle {
+  bottom: 12%;
+  left: 65%;
+  width: 12px;
+  height: 30px;
+  background: #758b78;
+  border: 2px solid #293a35;
+}
+
+.litter-can {
+  bottom: 20%;
+  left: 72%;
+  width: 18px;
+  height: 20px;
+  background: #a08c75;
+  border: 2px solid #443c3a;
+}
+
+.wet-one {
+  bottom: 15%;
+  left: 53%;
+  width: 75px;
+}
+
+.wet-two {
+  bottom: 25%;
+  right: 12%;
+  width: 48px;
+}
