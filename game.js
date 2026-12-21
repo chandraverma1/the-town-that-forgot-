@@ -229,8 +229,9 @@ wallTexture.repeat.set(1, 1);
   // ROAD
   addBox(0, 0.02, -15, 7, 0.08, 100, roadMaterial);
   
-  // CROSS STREET
-addBox(0, 0.02, -15, 100, 0.08, 7, roadMaterial);
+// TOWN CENTRE CROSS STREET
+addBox(0, 0.025, -15, 7, 0.09, 7, roadMaterial);
+addBox(0, 0.025, -15, 100, 0.09, 7, roadMaterial);
 
   // PAVEMENTS
 const pavementMaterial = new THREE.MeshStandardMaterial({
