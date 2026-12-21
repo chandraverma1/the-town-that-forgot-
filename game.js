@@ -191,6 +191,43 @@ document.addEventListener("keyup", function(event) {
   // ANIMATION
   function animate() {
     requestAnimationFrame(animate);
+    // TURN LEFT AND RIGHT
+if (keys["arrowleft"]) playerRotation += turnSpeed;
+if (keys["arrowright"]) playerRotation -= turnSpeed;
+
+camera.rotation.order = "YXZ";
+camera.rotation.y = playerRotation;
+
+// MOVEMENT DIRECTIONS
+const forwardX = -Math.sin(playerRotation);
+const forwardZ = -Math.cos(playerRotation);
+
+const rightX = Math.cos(playerRotation);
+const rightZ = -Math.sin(playerRotation);
+
+// WALK FORWARD
+if (keys["w"]) {
+  camera.position.x += forwardX * movementSpeed;
+  camera.position.z += forwardZ * movementSpeed;
+}
+
+// WALK BACKWARD
+if (keys["s"]) {
+  camera.position.x -= forwardX * movementSpeed;
+  camera.position.z -= forwardZ * movementSpeed;
+}
+
+// STRAFE LEFT
+if (keys["a"]) {
+  camera.position.x -= rightX * movementSpeed;
+  camera.position.z -= rightZ * movementSpeed;
+}
+
+// STRAFE RIGHT
+if (keys["d"]) {
+  camera.position.x += rightX * movementSpeed;
+  camera.position.z += rightZ * movementSpeed;
+}
     renderer.render(scene, camera);
   }
 
