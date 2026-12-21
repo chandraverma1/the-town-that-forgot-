@@ -624,3 +624,99 @@ button {
     font-size: 6px;
   }
 }
+
+
+/* =================================
+   OLD BUILDING ARCHITECTURE
+================================= */
+
+/* Window frames */
+.house-window {
+  outline: 3px solid #171927;
+  box-shadow:
+    inset 0 0 0 3px #71616a,
+    0 0 12px #c4a47b33;
+}
+
+/* Cracked and peeling plaster */
+.wall-damage {
+  position: absolute;
+  background: #292b38;
+  opacity: .8;
+}
+
+.damage-one {
+  top: 95px;
+  left: 80px;
+  width: 18px;
+  height: 3px;
+  transform: rotate(-25deg);
+}
+
+.damage-two {
+  top: 145px;
+  left: 115px;
+  width: 30px;
+  height: 4px;
+  transform: rotate(12deg);
+}
+
+/* Roof edge */
+.roof::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 8px;
+  background: #171927;
+}
+
+/* Rain gutters */
+.house::before {
+  content: "";
+  position: absolute;
+  right: -8px;
+  top: -10px;
+  width: 7px;
+  height: 215px;
+  background: #242331;
+  border: 1px solid #171927;
+}
+
+/* Door frame */
+.house-door::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  width: 47px;
+  height: 7px;
+  background: #171927;
+}
+
+/* Door handle */
+.house-door::after {
+  content: "";
+  position: absolute;
+  top: 38px;
+  right: 5px;
+  width: 5px;
+  height: 5px;
+  background: #b9a17c;
+}
+
+/* Window reflections */
+.house-window::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    130deg,
+    #ffffff22 0 15%,
+    transparent 16% 100%
+  );
+}
