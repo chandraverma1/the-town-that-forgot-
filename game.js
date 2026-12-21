@@ -235,30 +235,44 @@ addBox(4.2, 0.12, -15, 1.4, 0.2, 100, pavementMaterial);
     // Main building
     addBox(x, 1.8, z, 5, 3.6, 4, houseMaterial);
 
-    // SLOPED ROOF
+    // COMPLETE GABLED ROOF
 const roofSideMaterial = new THREE.MeshStandardMaterial({
   color: 0x292832,
   roughness: 1
 });
 
-// Left roof slope
-const leftRoof = new THREE.Mesh(
-  new THREE.BoxGeometry(3.1, 0.18, 4.5),
-  roofSideMaterial
-);
-leftRoof.position.set(x - 0.8, 4.1, z);
-leftRoof.rotation.z = -0.45;
-scene.add(leftRoof);
+// Roof geometry
+const roofShape = new THREE.BufferGeometry();
 
-// Right roof slope
-const rightRoof = new THREE.Mesh(
-  new THREE.BoxGeometry(3.1, 0.18, 4.5),
-  roofSideMaterial
-);
-rightRoof.position.set(x + 0.8, 4.1, z);
-rightRoof.rotation.z = 0.45;
-scene.add(rightRoof);
+const vertices = new Float32Array([
+  // Left slope
+  -2.8, 0, 2.3,
+   0, 1.8, 2.3,
+   0, 1.8, -2.3,
 
+  -2.8, 0, 2.3,
+   0, 1.8, -2.3,
+  -2.8, 0, -2.3,
+
+  // Right slope
+   0, 1.8, 2.3,
+   2.8, 0, 2.3,
+   2.8, 0, -2.3,
+
+   0, 1.8, 2.3,
+   2.8, 0, -2.3,
+   0, 1.8, -2.3
+]);
+
+roofShape.setAttribute(
+  "position",
+  new THREE.BufferAttribute(vertices, 3)
+);
+roofShape.computeVertexNormals();
+
+const roof = new THREE.Mesh(roofShape, roofSideMaterial);
+roof.position.set(x, 3.7, z);
+scene.add(roof);
     // Front door
 // WOODEN FRONT DOOR
 const doorMaterial = new THREE.MeshStandardMaterial({
