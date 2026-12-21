@@ -210,7 +210,6 @@ const rightZ = -Math.sin(playerRotation);
 if (keys["w"]) {
   camera.position.x += forwardX * movementSpeed;
   camera.position.z += forwardZ * movementSpeed;
-  console.log("Camera position:", camera.position.z);
 }
 
 // WALK BACKWARD
