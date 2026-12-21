@@ -37,10 +37,10 @@ function showTown() {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x090d16);
-  scene.fog = new THREE.FogExp2(0x171d29, 0.0105);
+  scene.fog = new THREE.FogExp2(0x171d29, 0.0035);
 
   const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 260);
-  camera.position.set(0, 1.7, 13);
+  camera.position.set(0, 1.7, 5);
   camera.rotation.order = 'YXZ';
 
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
