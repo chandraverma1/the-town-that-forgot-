@@ -1,33 +1,70 @@
 
 const game = document.getElementById("game");
 
-document.getElementById("start-button").onclick = function () {
+function showTitle() {
+  game.innerHTML = `
+    <h1>THE TOWN THAT FORGOT</h1>
+    <p>Some towns keep secrets. This one has forgotten them.</p>
+    <button id="start-button">NEW GAME</button>
+  `;
+
+  document.getElementById("start-button").onclick = showBeginning;
+}
+
+function showBeginning() {
   game.innerHTML = `
     <h1>THE BEGINNING</h1>
-    <p>We have successfully started the game.</p>
+    <p>You arrive in a town that does not appear on most maps.</p>
+    <p>Your phone has lost its signal.</p>
     <button id="continue-button">CONTINUE</button>
   `;
 
-  document.getElementById("continue-button").onclick = function () {
-    game.innerHTML = `
-      <div class="town-scene">
-        <div class="town-ground"></div>
-        <div class="town-road"></div>
+  document.getElementById("continue-button").onclick = showTown;
+}
 
-        <div class="house" style="left: 12%;">
-          <div class="house-window"></div>
-          <div class="house-door"></div>
-        </div>
+function showTown() {
+  game.innerHTML = `
+    <div class="town-scene">
 
-        <div class="house" style="left: 68%;">
-          <div class="house-window"></div>
-          <div class="house-door"></div>
-        </div>
+      <div class="clouds"></div>
+      <div class="distant-buildings"></div>
 
-        <h1 style="position:relative; z-index:2;">
-          WELCOME TO TOWN
-        </h1>
+      <div class="telephone-wire wire-one"></div>
+      <div class="telephone-wire wire-two"></div>
+
+      <div class="telephone-pole pole-one"></div>
+      <div class="telephone-pole pole-two"></div>
+
+      <div class="streetlight">
+        <div class="streetlight-glow"></div>
       </div>
-    `;
-  };
-};
+
+      <div class="house house-one">
+        <div class="roof"></div>
+        <div class="house-window"></div>
+        <div class="house-window window-two"></div>
+        <div class="house-door"></div>
+      </div>
+
+      <div class="house house-two">
+        <div class="roof"></div>
+        <div class="house-window"></div>
+        <div class="house-door"></div>
+      </div>
+
+      <div class="town-ground"></div>
+      <div class="town-road"></div>
+      <div class="road-line"></div>
+
+      <div class="fog fog-one"></div>
+      <div class="fog fog-two"></div>
+
+      <div class="town-caption">
+        WELCOME TO TOWN
+      </div>
+
+    </div>
+  `;
+}
+
+showTitle();
