@@ -308,3 +308,271 @@ button {
     left: 73%;
   }
 }
+
+
+/* =================================
+   DETAILED TOWN BUILDINGS
+================================= */
+
+/* Chimneys */
+.chimney {
+  position: absolute;
+  top: -75px;
+  right: 25px;
+  width: 25px;
+  height: 65px;
+  background: #302b38;
+  border: 4px solid #211f2d;
+  z-index: -1;
+}
+
+.chimney::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  width: 31px;
+  height: 8px;
+  background: #24212e;
+}
+
+/* Roof texture */
+.roof-detail {
+  position: absolute;
+  top: -48px;
+  left: 30px;
+  width: 110px;
+  height: 35px;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 9px,
+    #171a29 10px 12px
+  );
+  transform: skewY(-17deg);
+  opacity: .65;
+  z-index: 2;
+}
+
+/* Gutters */
+.gutter {
+  position: absolute;
+  top: -3px;
+  left: -8px;
+  width: 190px;
+  height: 7px;
+  background: #24212d;
+  z-index: 5;
+}
+
+/* Brickwork */
+.brickwork {
+  position: absolute;
+  height: 8px;
+  background: repeating-linear-gradient(
+    90deg,
+    #65505a 0 22px,
+    #342d3b 22px 25px
+  );
+  opacity: .55;
+}
+
+.brick-one {
+  top: 75px;
+  left: 5px;
+  width: 160px;
+}
+
+.brick-two {
+  top: 92px;
+  left: 15px;
+  width: 145px;
+}
+
+.brick-three {
+  top: 109px;
+  left: 5px;
+  width: 160px;
+}
+
+/* Window crosses */
+.window-cross {
+  position: absolute;
+  left: 10px;
+  top: 0;
+  width: 4px;
+  height: 30px;
+  background: #292437;
+}
+
+.window-cross::after {
+  content: "";
+  position: absolute;
+  top: 13px;
+  left: -10px;
+  width: 24px;
+  height: 4px;
+  background: #292437;
+}
+
+/* Boarded window */
+.board {
+  position: absolute;
+  left: -3px;
+  width: 34px;
+  height: 5px;
+  background: #493c3d;
+  z-index: 3;
+}
+
+.board-one {
+  top: 8px;
+  transform: rotate(12deg);
+}
+
+.board-two {
+  top: 25px;
+  transform: rotate(-8deg);
+}
+
+/* Door handle */
+.door-handle {
+  position: absolute;
+  top: 30px;
+  right: 5px;
+  width: 5px;
+  height: 5px;
+  background: #b19a75;
+}
+
+/* House numbers */
+.house-number {
+  position: absolute;
+  top: 80px;
+  right: 8px;
+  color: #b8a9a0;
+  font-size: 7px;
+}
+
+/* =================================
+   STREET DETAILS
+================================= */
+
+.sidewalk {
+  position: absolute;
+  bottom: 34%;
+  height: 12px;
+  background: #55505b;
+  z-index: 3;
+}
+
+.sidewalk-one {
+  left: 0;
+  width: 35%;
+}
+
+.sidewalk-two {
+  right: 0;
+  width: 35%;
+}
+
+.manhole {
+  position: absolute;
+  bottom: 9%;
+  left: 65%;
+  width: 45px;
+  height: 18px;
+  border: 3px solid #55505b;
+  border-radius: 50%;
+  background: #292a36;
+  z-index: 4;
+}
+
+.street-crack {
+  position: absolute;
+  height: 3px;
+  background: #101522;
+  z-index: 4;
+}
+
+.crack-one {
+  bottom: 17%;
+  left: 20%;
+  width: 65px;
+  transform: rotate(-15deg);
+}
+
+.crack-two {
+  bottom: 23%;
+  right: 18%;
+  width: 40px;
+  transform: rotate(12deg);
+}
+
+/* =================================
+   STORY DETAILS
+================================= */
+
+.street-sign {
+  position: absolute;
+  top: 43%;
+  left: 4%;
+  padding: 9px;
+  background: #333b39;
+  border: 2px solid #77766a;
+  color: #c3c0a9;
+  font-size: 7px;
+  z-index: 7;
+  transform: rotate(-3deg);
+}
+
+.missing-poster {
+  position: absolute;
+  bottom: 39%;
+  right: 5%;
+  width: 105px;
+  padding: 9px 5px;
+  background: #c1b49b;
+  color: #302c32;
+  border: 3px solid #4a4140;
+  font-family: monospace;
+  font-size: 9px;
+  z-index: 7;
+  transform: rotate(3deg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.missing-poster span:last-child {
+  font-size: 7px;
+}
+
+.newspaper {
+  position: absolute;
+  bottom: 7%;
+  left: 17%;
+  padding: 7px;
+  background: #aaa18d;
+  color: #34303a;
+  font-family: monospace;
+  font-size: 8px;
+  transform: rotate(-12deg);
+  z-index: 5;
+}
+
+/* Keep details visible on smaller screens */
+@media (max-width: 600px) {
+  .street-sign {
+    font-size: 5px;
+    left: 2%;
+  }
+
+  .missing-poster {
+    width: 80px;
+    right: 2%;
+  }
+
+  .newspaper {
+    font-size: 6px;
+  }
+}
