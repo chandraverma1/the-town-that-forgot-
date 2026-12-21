@@ -247,10 +247,31 @@ addBox(4.2, 0.12, -15, 1.4, 0.2, 100, pavementMaterial);
     // Front door
     addBox(x, 1, z + 2.04, 0.9, 2, 0.12, roofMaterial);
 
-    // Windows
-    addBox(x - 1.4, 2.3, z + 2.06, 0.8, 1, 0.1, windowMaterial);
-    addBox(x + 1.4, 2.3, z + 2.06, 0.8, 1, 0.1, windowMaterial);
+    /// WINDOWS
+function addWindow(windowX) {
+  // Dark recessed window
+  addBox(windowX, 2.3, z + 2.08, 1.05, 1.25, 0.12, roofMaterial);
 
+  // Glass
+  addBox(windowX, 2.3, z + 2.16, 0.82, 1.02, 0.04, windowMaterial);
+
+  // Wooden frame
+  const frameMaterial = new THREE.MeshStandardMaterial({
+    color: 0x30252a,
+    roughness: 1
+  });
+
+  addBox(windowX, 2.3, z + 2.2, 0.08, 1.2, 0.08, frameMaterial);
+  addBox(windowX - 0.4, 2.3, z + 2.2, 0.08, 1.2, 0.08, frameMaterial);
+  addBox(windowX + 0.4, 2.3, z + 2.2, 0.08, 1.2, 0.08, frameMaterial);
+
+  // Horizontal divider
+  addBox(windowX, 2.3, z + 2.22, 0.85, 0.07, 0.08, frameMaterial);
+}
+
+addWindow(x - 1.4);
+addWindow(x + 1.4);
+    
     // Chimney
     addBox(x + 1.5, 5.2, z - 0.8, 0.6, 1.5, 0.6, roofMaterial);
   }
