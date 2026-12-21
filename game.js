@@ -245,8 +245,32 @@ addBox(4.2, 0.12, -15, 1.4, 0.2, 100, pavementMaterial);
     scene.add(roof);
 
     // Front door
-    addBox(x, 1, z + 2.04, 0.9, 2, 0.12, roofMaterial);
+// WOODEN FRONT DOOR
+const doorMaterial = new THREE.MeshStandardMaterial({
+  color: 0x392b2b,
+  roughness: 1
+});
 
+const doorPanelMaterial = new THREE.MeshStandardMaterial({
+  color: 0x51403a,
+  roughness: 1
+});
+
+// Main door
+addBox(x, 1, z + 2.08, 0.95, 2, 0.16, doorMaterial);
+
+// Raised wooden panels
+addBox(x, 1.45, z + 2.17, 0.65, 0.55, 0.04, doorPanelMaterial);
+addBox(x, 0.75, z + 2.17, 0.65, 0.55, 0.04, doorPanelMaterial);
+
+// Door handle
+const handleMaterial = new THREE.MeshStandardMaterial({
+  color: 0xb08b55,
+  metalness: 0.7,
+  roughness: 0.4
+});
+
+addBox(x + 0.32, 1, z + 2.22, 0.07, 0.07, 0.06, handleMaterial);
     /// WINDOWS
 function addWindow(windowX) {
   // Dark recessed window
