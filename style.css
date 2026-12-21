@@ -109,3 +109,44 @@ button:hover {
   border-left: 4px dashed #82718e;
 }
 
+
+/* TOWN HOUSES */
+
+.house {
+  position: absolute;
+  bottom: 35%;
+  width: 150px;
+  height: 115px;
+  background: #594267;
+  border: 5px solid #29243f;
+}
+
+.house::before {
+  content: "";
+  position: absolute;
+  top: -55px;
+  left: -10px;
+  width: 150px;
+  height: 55px;
+  background: #302944;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.house-window {
+  position: absolute;
+  top: 25px;
+  left: 20px;
+  width: 28px;
+  height: 35px;
+  background: #e6a9b7;
+  border: 4px solid #29243f;
+}
+
+.house-door {
+  position: absolute;
+  bottom: 0;
+  right: 20px;
+  width: 30px;
+  height: 55px;
+  background: #29243f;
+}
