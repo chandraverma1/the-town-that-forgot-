@@ -720,3 +720,60 @@ button {
     transparent 16% 100%
   );
 }
+
+
+/* FIX: MAKE STREET OBJECTS VISIBLE */
+
+.town-ground,
+.town-road {
+  z-index: 3;
+}
+
+.litter,
+.wet-patch,
+.manhole,
+.street-crack {
+  display: block;
+  position: absolute;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.litter-paper {
+  bottom: 13%;
+  left: 38%;
+  width: 30px;
+  height: 20px;
+  background: #d0c3a6;
+  border: 2px solid #62594e;
+}
+
+.litter-bottle {
+  bottom: 10%;
+  right: 27%;
+  width: 12px;
+  height: 30px;
+  background: #758b78;
+  border: 2px solid #293a35;
+}
+
+.litter-can {
+  bottom: 19%;
+  left: 72%;
+  width: 18px;
+  height: 20px;
+  background: #a08c75;
+  border: 2px solid #443c3a;
+}
+
+.wet-patch {
+  height: 12px;
+  background: #72717d;
+  border-radius: 50%;
+  opacity: .7;
+}
+
+.manhole {
+  z-index: 9;
+}
+
