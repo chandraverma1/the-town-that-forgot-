@@ -268,18 +268,23 @@ function showTown() {
     }
 
     // Door and handle
-if (style !== 'diner') {
-  box(doorOffset, 1.25, frontZ + 0.12, 1.15, 2.5, 0.18, mat(0x342a25), group);
-  box(doorOffset, 1.32, frontZ + 0.225, 0.82, 2.05, 0.035, style === 'diner' ? warmGlass : mat(0x4b4138), group);
-  cylinder(doorOffset + 0.31, 1.25, frontZ + 0.28, 0.045, 0.045, 0.06, paleNeon, group, 6).rotation.x = Math.PI / 2;
+if (style === 'diner') {
+  // Door frame
+  box(0, 1.25, frontZ + 0.12, 2.15, 2.5, 0.22, trimMat, group);
+
+  // Wooden door
+  box(0, 1.2, frontZ + 0.25, 1.85, 2.35, 0.12, mat(0x493326), group);
+
+  // Glass window
+  box(0, 1.65, frontZ + 0.33, 1.15, 0.85, 0.035, darkGlass, group);
+
+  // Window frame
+  box(0, 1.65, frontZ + 0.36, 1.25, 0.07, 0.035, trimMat, group);
+  box(0, 1.65, frontZ + 0.36, 0.07, 0.9, 0.035, trimMat, group);
+
+  // Door handle
+  box(0.68, 1.05, frontZ + 0.34, 0.08, 0.18, 0.08, mat(0xb69a65), group);
 }
-    if (floors > 1) {
-      for (let i = 0; i < 4; i++) {
-        const wx = -width / 2 + (i + 0.7) * width / 4.2;
-        box(wx, height - 1.35, frontZ, 1.35, 1.25, 0.12, darkGlass, group);
-        box(wx, height - 1.35, frontZ + 0.08, 0.08, 1.35, 0.12, trimMat, group);
-      }
-    }
 
     if (name) {
       box(0, height - 0.25, frontZ + 0.15, Math.min(width * 0.78, 8.5), 1.0, 0.22, trimMat, group);
