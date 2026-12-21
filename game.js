@@ -244,7 +244,7 @@ const roofMaterialDark = new THREE.MeshStandardMaterial({
 
 // Left roof slope
 const leftRoof = new THREE.Mesh(
-  new THREE.BoxGeometry(3.2, 0.16, 4.5),
+  new THREE.BoxGeometry(3.8, 0.35, 5.2),
   roofMaterialDark
 );
 
@@ -254,7 +254,7 @@ scene.add(leftRoof);
 
 // Right roof slope
 const rightRoof = new THREE.Mesh(
-  new THREE.BoxGeometry(3.2, 0.16, 4.5),
+  new THREE.BoxGeometry(3.8, 0.35, 5.2),
   roofMaterialDark
 );
 
@@ -263,7 +263,7 @@ rightRoof.rotation.z = 0.55;
 scene.add(rightRoof);
 
 // Ridge cap
-addBox(x, 5.35, z, 0.18, 0.18, 4.7, roofMaterialDark);
+addBox(x, 5.35, z, 0.3, 0.3, 5.4, roofMaterialDark);
     
     // Front door
 // WOODEN FRONT DOOR
