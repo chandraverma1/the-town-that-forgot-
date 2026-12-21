@@ -1,30 +1,39 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
+/*
+  THE TOWN THAT FORGOT
+  A first-person atmospheric mystery.
+  Replace the contents of game.js with this complete file.
+
+  Controls:
+    WASD / arrows  Move
+    Mouse          Look (click the game to capture the mouse)
+    E              Interact
+    J              Journal
+    I              Inventory
+    F              Flashlight
+    ESC            Release mouse
+*/
+
 const game = document.getElementById('game');
 
-function showTitle() {
-  game.innerHTML = `
-    <div class="title-screen">
-      <p class="eyebrow">A PLACE THAT SHOULD NOT EXIST</p>
-      <h1>THE TOWN THAT FORGOT</h1>
-      <p>Some towns keep secrets. This one has forgotten them.</p>
-      <button id="start-button">BEGIN JOURNEY</button>
-    </div>
-  `;
-
-  document.getElementById('start-button').onclick = startGame;
-}
-
-// --------------------------------------------------
-// GAME STATE
-// --------------------------------------------------
-
-let scene, camera, renderer, clock;
+let scene, camera, renderer, clock, flashlight;
 let playerRotation = 0;
 let playerPitch = 0;
 let pointerLocked = false;
 let gameStarted = false;
-let currentChapter = 'prologue';
+let currentChapter = 'The Last Road';
+let activeInteraction = null;
+let messageTimer = null;
+let objective = 'Investigate your car.';
+let journalOpen = false;
+let inventoryOpen = false;
+let messageOpen = false;
+let flashlightOn = true;
+let dinerDoorOpen = false;
+let recordsDoorOpen = false;
+let motelDoorOpen = false;
+let roomNineUnlocked = false;
 
 const keys = Object.create(null);
 const colliders = [];
@@ -32,135 +41,163 @@ const interactables = [];
 const inventory = [];
 const discoveredClues = [];
 
-let objective = 'Investigate your car.';
-let journalOpen = false;
-let inventoryOpen = false;
-let dialogueOpen = false;
-let dinerDoorOpen = false;
-
-const playerRadius = 0.38;
-const movementSpeed = 4.5;
-
-let interactionPrompt;
-let messageBox;
-let objectiveBox;
-let journalPanel;
-let inventoryPanel;
-let interactionHint;
-let crosshair;
-
-const gameState = {
-  hasReadMessage: false,
-  hasFoundPhotograph: false,
-  hasEnteredTown: false,
-  hasOpenedDiner: false,
-  hasReadLedger: false,
-  hasHeardRadio: false
+const storyFlags = {
+  readMessage: false,
+  foundPhotograph: false,
+  leftCar: false,
+  examinedSign: false,
+  enteredTown: false,
+  enteredDiner: false,
+  heardRadio: false,
+  readLedger: false,
+  openedRecords: false,
+  readFile: false,
+  foundKey: false,
+  openedRoomNine: false,
+  examinedRoomPhoto: false,
+  readRoomNote: false,
+  heardTelephone: false,
+  visitedChurch: false,
+  foundGrave: false,
+  readTownNotice: false
 };
 
-// --------------------------------------------------
-// MATERIALS AND HELPERS
-// --------------------------------------------------
+const playerRadius = 0.38;
+const movementSpeed = 4.35;
+const clockTime = () => new Date();
 
-const mat = (color, roughness = 1, metalness = 0) =>
+let objectiveBox, interactionPrompt, messageBox, journalPanel, inventoryPanel;
+let chapterBox, crosshair, hintBox;
+
+const mat = (color, roughness = 0.92, metalness = 0) =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness });
 
 const materials = {
   ground: mat(0x34343a),
+  grass: mat(0x222b25),
   road: mat(0x24262d),
   pavement: mat(0x514e4b),
   brick: mat(0x66504a),
   brickLight: mat(0x71645a),
-  plaster: mat(0x81776a),
-  green: mat(0x586258),
-  blue: mat(0x53616a),
-  roof: mat(0x292a30),
-  trim: mat(0x302d2d),
-  wood: mat(0x493326),
-  metal: mat(0x514038, 0.85, 0.35),
-  dark: mat(0x111318),
-  leaves: mat(0x26352e),
-  leaves2: mat(0x394438),
+  wood: mat(0x49372c),
+  darkWood: mat(0x2b211d),
+  fadedWood: mat(0x76604b),
+  roof: mat(0x25262a),
+  metal: mat(0x41464a, 0.55, 0.45),
   glass: new THREE.MeshStandardMaterial({
-    color: 0x18232b,
+    color: 0x293a42,
     roughness: 0.28,
-    metalness: 0.15,
-    emissive: 0x101b20,
-    emissiveIntensity: 0.35
+    metalness: 0.25,
+    transparent: true,
+    opacity: 0.68
   }),
-  litGlass: new THREE.MeshStandardMaterial({
-    color: 0x9a7045,
-    roughness: 0.3,
-    emissive: 0x8a4e20,
-    emissiveIntensity: 0.8
+  windowGlow: new THREE.MeshStandardMaterial({
+    color: 0xb58b55,
+    emissive: 0x6d421b,
+    emissiveIntensity: 0.65
   }),
-  neon: new THREE.MeshStandardMaterial({
-    color: 0x9d2927,
-    emissive: 0x9d1714,
-    emissiveIntensity: 2
-  })
+  interiorWall: mat(0x8b8173),
+  floor: mat(0x4a4038),
+  ceiling: mat(0x373331),
+  counter: mat(0x563b2d),
+  tile: mat(0x77736b),
+  paper: mat(0xc8bda5),
+  paperDark: mat(0x968b77),
+  cloth: mat(0x464a49),
+  red: mat(0x762e2b),
+  green: mat(0x39483c),
+  blue: mat(0x344b5a),
+  yellow: mat(0x95804a),
+  white: mat(0xbdb8ad),
+  black: mat(0x111315)
 };
 
-function box(parent, x, y, z, w, h, d, material) {
+function box(parent, x, y, z, w, h, d, material, castShadow = true) {
   const mesh = new THREE.Mesh(
     new THREE.BoxGeometry(w, h, d),
     material
   );
 
   mesh.position.set(x, y, z);
+  mesh.castShadow = castShadow;
+  mesh.receiveShadow = true;
   parent.add(mesh);
   return mesh;
 }
 
-function cylinder(parent, x, y, z, top, bottom, height, material, sides = 8) {
+function cylinder(
+  parent,
+  x,
+  y,
+  z,
+  top,
+  bottom,
+  height,
+  material,
+  sides = 12
+) {
   const mesh = new THREE.Mesh(
     new THREE.CylinderGeometry(top, bottom, height, sides),
     material
   );
 
   mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
   parent.add(mesh);
   return mesh;
 }
 
-function addCollider(x, z, width, depth) {
-  const collider = {
-    minX: x - width / 2,
-    maxX: x + width / 2,
-    minZ: z - depth / 2,
-    maxZ: z + depth / 2,
-    active: true
-  };
-
-  colliders.push(collider);
-  return collider;
+function addCollider(x, z, halfWidth, halfDepth) {
+  colliders.push({
+    minX: x - halfWidth,
+    maxX: x + halfWidth,
+    minZ: z - halfDepth,
+    maxZ: z + halfDepth
+  });
 }
 
-function addPointLight(parent, x, y, z, color, intensity, distance) {
+function addPointLight(parent, color, intensity, distance, x, y, z) {
   const light = new THREE.PointLight(color, intensity, distance);
   light.position.set(x, y, z);
+  light.castShadow = true;
   parent.add(light);
   return light;
 }
 
-function makeTextTexture(text, background = '#292322', foreground = '#e5cda4') {
+function makeTextTexture(text, options = {}) {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 128;
+  const width = options.width || 1024;
+  const height = options.height || 512;
 
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = background;
-  ctx.fillRect(0, 0, 512, 128);
+  canvas.width = width;
+  canvas.height = height;
 
-  ctx.strokeStyle = '#a18a68';
-  ctx.lineWidth = 7;
-  ctx.strokeRect(7, 7, 498, 114);
+  const context = canvas.getContext('2d');
+  context.fillStyle = options.background || '#d2c6ad';
+  context.fillRect(0, 0, width, height);
 
-  ctx.fillStyle = foreground;
-  ctx.font = 'bold 42px Georgia, serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, 256, 66, 470);
+  if (options.border !== false) {
+    context.strokeStyle = options.borderColor || '#493b30';
+    context.lineWidth = options.borderWidth || 12;
+    context.strokeRect(12, 12, width - 24, height - 24);
+  }
+
+  context.textAlign = options.align || 'center';
+  context.textBaseline = 'middle';
+  context.fillStyle = options.color || '#30271f';
+
+  const lines = String(text).split('\n');
+  const fontSize = options.fontSize || 64;
+  const lineHeight = options.lineHeight || fontSize * 1.25;
+
+  context.font = `${options.weight || 'bold'} ${fontSize}px Georgia`;
+
+  const startY = height / 2 - ((lines.length - 1) * lineHeight) / 2;
+
+  lines.forEach((line, index) => {
+    context.fillText(line, width / 2, startY + index * lineHeight);
+  });
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -168,15 +205,16 @@ function makeTextTexture(text, background = '#292322', foreground = '#e5cda4') {
 }
 
 function addSign(parent, text, x, y, z, width, height, options = {}) {
-  const material = new THREE.MeshStandardMaterial({
-    map: makeTextTexture(text, options.background, options.foreground),
-    emissive: options.emissive ? 0x542016 : 0x000000,
-    emissiveIntensity: options.emissive ? 1.1 : 0
+  const texture = makeTextTexture(text, options);
+
+  const signMaterial = new THREE.MeshStandardMaterial({
+    map: texture,
+    roughness: 0.85
   });
 
   const sign = new THREE.Mesh(
     new THREE.PlaneGeometry(width, height),
-    material
+    signMaterial
   );
 
   sign.position.set(x, y, z);
@@ -184,941 +222,2629 @@ function addSign(parent, text, x, y, z, width, height, options = {}) {
   return sign;
 }
 
-// --------------------------------------------------
-// USER INTERFACE
-// --------------------------------------------------
-
-function createInterface() {
-  const ui = document.createElement('div');
-
-  ui.innerHTML = `
-    <div id="game-objective"></div>
-    <div id="game-prompt"></div>
-    <div id="game-message"></div>
-    <div id="game-hint">
-      WASD: Move · Mouse: Look · E: Interact<br>
-      J: Journal · I: Inventory · ESC: Release mouse
-    </div>
-    <div id="game-crosshair"></div>
-    <div id="game-journal"></div>
-    <div id="game-inventory"></div>
-  `;
-
-  game.appendChild(ui);
-
-  objectiveBox = ui.querySelector('#game-objective');
-  interactionPrompt = ui.querySelector('#game-prompt');
-  messageBox = ui.querySelector('#game-message');
-  interactionHint = ui.querySelector('#game-hint');
-  crosshair = ui.querySelector('#game-crosshair');
-  journalPanel = ui.querySelector('#game-journal');
-  inventoryPanel = ui.querySelector('#game-inventory');
-
-  const style = document.createElement('style');
-
-  style.textContent = `
-    #game-objective {
-      position:absolute;
-      top:22px;
-      left:22px;
-      color:#e5d7bd;
-      background:rgba(0,0,0,.65);
-      border-left:3px solid #a98b61;
-      padding:12px 16px;
-      font:14px Georgia,serif;
-      pointer-events:none;
-      max-width:300px;
-    }
-
-    #game-prompt {
-      position:absolute;
-      left:50%;
-      bottom:110px;
-      transform:translateX(-50%);
-      color:#f0dfc2;
-      background:rgba(0,0,0,.8);
-      padding:12px 20px;
-      font:15px Georgia,serif;
-      display:none;
-      pointer-events:none;
-    }
-
-    #game-message {
-      position:absolute;
-      left:50%;
-      bottom:45px;
-      transform:translateX(-50%);
-      color:#e5d7bd;
-      background:rgba(0,0,0,.8);
-      padding:15px 22px;
-      font:15px Georgia,serif;
-      max-width:560px;
-      width:80%;
-      text-align:center;
-      display:none;
-      pointer-events:none;
-    }
-
-    #game-hint {
-      position:absolute;
-      left:20px;
-      bottom:18px;
-      color:#c9c0b0;
-      background:rgba(0,0,0,.6);
-      padding:10px 13px;
-      font:12px Georgia,serif;
-      line-height:1.6;
-      pointer-events:none;
-    }
-
-    #game-crosshair {
-      position:absolute;
-      left:50%;
-      top:50%;
-      width:4px;
-      height:4px;
-      border-radius:50%;
-      background:rgba(230,220,195,.8);
-      transform:translate(-50%,-50%);
-      pointer-events:none;
-    }
-
-    #game-journal, #game-inventory {
-      display:none;
-      position:absolute;
-      top:50%;
-      left:50%;
-      transform:translate(-50%,-50%);
-      width:min(520px,85vw);
-      max-height:70vh;
-      overflow:auto;
-      padding:28px;
-      color:#e5d7bd;
-      background:rgba(24,21,19,.97);
-      border:1px solid #806b50;
-      font:16px/1.7 Georgia,serif;
-      white-space:normal;
-    }
-
-    #game-journal h2, #game-inventory h2 {
-      margin-top:0;
-      color:#d9b98b;
-    }
-  `;
-
-  game.appendChild(style);
-  updateObjective();
-}
-
-function updateObjective() {
-  objectiveBox.innerHTML = `<strong>OBJECTIVE</strong><br>${objective}`;
-}
-
-function setObjective(text) {
-  objective = text;
-  updateObjective();
-}
-
-function showMessage(text, duration = 4500) {
-  messageBox.textContent = text;
-  messageBox.style.display = 'block';
-
-  clearTimeout(showMessage.timeout);
-  showMessage.timeout = setTimeout(() => {
-    messageBox.style.display = 'none';
-  }, duration);
-}
-
-function addClue(title, description) {
-  if (discoveredClues.some(clue => clue.title === title)) return;
-
-  discoveredClues.push({ title, description });
-  showMessage(`Clue added to journal: ${title}`);
-}
-
-function addItem(name, description) {
-  if (inventory.some(item => item.name === name)) return;
-
-  inventory.push({ name, description });
-  showMessage(`Collected: ${name}`);
-}
-
-function toggleJournal() {
-  journalOpen = !journalOpen;
-  inventoryOpen = false;
-
-  journalPanel.style.display = journalOpen ? 'block' : 'none';
-  inventoryPanel.style.display = 'none';
-
-  if (journalOpen) {
-    journalPanel.innerHTML = `
-      <h2>JOURNAL</h2>
-      <p><em>Things I have discovered.</em></p>
-      ${
-        discoveredClues.length
-          ? discoveredClues.map(clue =>
-              `<h3>${clue.title}</h3><p>${clue.description}</p>`
-            ).join('')
-          : '<p>The pages are empty. I should look around.</p>'
-      }
-      <p><small>Press J to close.</small></p>
-    `;
-  }
-}
-
-function toggleInventory() {
-  inventoryOpen = !inventoryOpen;
-  journalOpen = false;
-
-  inventoryPanel.style.display = inventoryOpen ? 'block' : 'none';
-  journalPanel.style.display = 'none';
-
-  if (inventoryOpen) {
-    inventoryPanel.innerHTML = `
-      <h2>INVENTORY</h2>
-      ${
-        inventory.length
-          ? inventory.map(item =>
-              `<h3>${item.name}</h3><p>${item.description}</p>`
-            ).join('')
-          : '<p>You are carrying nothing.</p>'
-      }
-      <p><small>Press I to close.</small></p>
-    `;
-  }
-}
-
-// --------------------------------------------------
-// INTERACTIONS
-// --------------------------------------------------
-
-function addInteraction(x, y, z, radius, label, action) {
+function addInteraction(
+  name,
+  x,
+  y,
+  z,
+  radius,
+  action,
+  description = 'Examine'
+) {
   interactables.push({
+    name,
     position: new THREE.Vector3(x, y, z),
     radius,
-    label,
-    action
+    action,
+    description
   });
 }
 
 function nearestInteraction() {
+  if (!camera) return null;
+
   let nearest = null;
   let nearestDistance = Infinity;
 
-  const playerPosition = camera.position;
-
   for (const item of interactables) {
-    const distance = playerPosition.distanceTo(item.position);
+    const distance = camera.position.distanceTo(item.position);
 
     if (distance < item.radius && distance < nearestDistance) {
-      nearest = item;
-      nearestDistance = distance;
+      const direction = item.position.clone().sub(camera.position);
+      direction.y = 0;
+
+      const forward = new THREE.Vector3(
+        -Math.sin(playerRotation),
+        0,
+        -Math.cos(playerRotation)
+      );
+
+      if (direction.lengthSq() > 0.001) {
+        direction.normalize();
+
+        if (direction.dot(forward) > -0.15) {
+          nearest = item;
+          nearestDistance = distance;
+        }
+      }
     }
   }
 
   return nearest;
 }
 
+function addClue(title, text) {
+  if (!discoveredClues.includes(title)) {
+    discoveredClues.push(title);
+  }
+
+  updateJournal();
+  showMessage(text, 6500);
+}
+
+function addItem(name, description) {
+  if (!inventory.some(item => item.name === name)) {
+    inventory.push({ name, description });
+    updateInventory();
+  }
+}
+
+function updateObjective(text) {
+  objective = text;
+
+  if (objectiveBox) {
+    objectiveBox.textContent = text;
+  }
+}
+
+function showMessage(text, duration = 5000) {
+  if (!messageBox) return;
+
+  messageBox.innerHTML = text.replace(/\n/g, '<br>');
+  messageBox.classList.add('visible');
+  messageOpen = true;
+
+  clearTimeout(messageTimer);
+
+  messageTimer = setTimeout(() => {
+    messageBox.classList.remove('visible');
+    messageOpen = false;
+  }, duration);
+}
+
+function updateJournal() {
+  if (!journalPanel) return;
+
+  const clues = discoveredClues.length
+    ? discoveredClues.map(clue => `<li>${clue}</li>`).join('')
+    : '<li>You have not discovered anything yet.</li>';
+
+  journalPanel.innerHTML = `
+    <div class="panel-heading">JOURNAL</div>
+    <p class="journal-chapter">${currentChapter}</p>
+    <p class="journal-objective">${objective}</p>
+    <div class="journal-divider"></div>
+    <h3>Things you remember</h3>
+    <ul>${clues}</ul>
+    <p class="panel-close">Press J to close</p>
+  `;
+}
+
+function updateInventory() {
+  if (!inventoryPanel) return;
+
+  const items = inventory.length
+    ? inventory.map(item => `
+        <li>
+          <strong>${item.name}</strong>
+          <span>${item.description}</span>
+        </li>
+      `).join('')
+    : '<li>Your pockets are empty.</li>';
+
+  inventoryPanel.innerHTML = `
+    <div class="panel-heading">INVENTORY</div>
+    <ul>${items}</ul>
+    <p class="panel-close">Press I to close</p>
+  `;
+}
+
+function toggleJournal() {
+  journalOpen = !journalOpen;
+
+  if (journalPanel) {
+    journalPanel.classList.toggle('visible', journalOpen);
+  }
+
+  if (journalOpen) {
+    updateJournal();
+    document.exitPointerLock?.();
+  }
+}
+
+function toggleInventory() {
+  inventoryOpen = !inventoryOpen;
+
+  if (inventoryPanel) {
+    inventoryPanel.classList.toggle('visible', inventoryOpen);
+  }
+
+  if (inventoryOpen) {
+    updateInventory();
+    document.exitPointerLock?.();
+  }
+}
+
 function interact() {
-  if (journalOpen || inventoryOpen || dialogueOpen) return;
+  const target = nearestInteraction();
 
-  const item = nearestInteraction();
-
-  if (!item) {
-    showMessage('There is nothing here to interact with.', 1800);
+  if (!target) {
+    showMessage('There is nothing close enough to examine.');
     return;
   }
 
-  item.action();
+  target.action();
 }
 
-// --------------------------------------------------
-// PROLOGUE: THE LAST ROAD
-// --------------------------------------------------
+function createInterface() {
+  game.innerHTML = `
+    <div id="game-world"></div>
+
+    <div id="game-ui">
+      <div id="chapter-label"></div>
+      <div id="objective-box"></div>
+      <div id="interaction-prompt"></div>
+      <div id="crosshair">+</div>
+      <div id="hint-box">
+        WASD MOVE &nbsp; · &nbsp; MOUSE LOOK &nbsp; · &nbsp; E INTERACT
+      </div>
+      <div id="message-box"></div>
+      <div id="journal-panel"></div>
+      <div id="inventory-panel"></div>
+    </div>
+  `;
+
+  chapterBox = document.getElementById('chapter-label');
+  objectiveBox = document.getElementById('objective-box');
+  interactionPrompt = document.getElementById('interaction-prompt');
+  crosshair = document.getElementById('crosshair');
+  hintBox = document.getElementById('hint-box');
+  messageBox = document.getElementById('message-box');
+  journalPanel = document.getElementById('journal-panel');
+  inventoryPanel = document.getElementById('inventory-panel');
+
+  chapterBox.textContent = `PROLOGUE — ${currentChapter}`;
+  objectiveBox.textContent = objective;
+
+  updateJournal();
+  updateInventory();
+}
+
+function showTitle() {
+  game.innerHTML = `
+    <div class="title-screen">
+      <p class="eyebrow">A PLACE THAT SHOULD NOT EXIST</p>
+      <h1>THE TOWN THAT FORGOT</h1>
+      <p class="title-tagline">
+        Some towns keep secrets. This one has forgotten them.
+      </p>
+      <button id="start-button">NEW GAME</button>
+      <p class="title-footer">A FIRST-PERSON MYSTERY</p>
+    </div>
+  `;
+
+  document.getElementById('start-button').addEventListener('click', startGame);
+}
 
 function buildPrologue() {
-  // Long stretch of road
-  box(scene, 0, -0.4, 30, 100, 0.8, 130, materials.ground);
-  box(scene, 0, -0.02, 20, 12, 0.12, 130, materials.road);
+  // The roadside ground and the dark country road.
+  box(scene, 0, -0.35, 0, 180, 0.5, 180, materials.grass);
+  box(scene, 0, -0.08, 0, 13, 0.12, 180, materials.road);
 
-  // Road markings
-  for (let z = 80; z > -45; z -= 12) {
-    box(scene, 0, 0.05, z, 0.12, 0.02, 4, mat(0x9c927c));
+  // Road markings.
+  for (let z = -75; z < 80; z += 12) {
+    box(scene, 0, 0.005, z, 0.13, 0.025, 5.2, materials.yellow);
   }
 
-  // Roadside grass and trees
-  for (let i = 0; i < 28; i++) {
-    const z = 75 - i * 4.5;
+  // Roadside gravel.
+  box(scene, -8.3, -0.17, 0, 3.5, 0.15, 180, materials.pavement);
+  box(scene, 8.3, -0.17, 0, 3.5, 0.15, 180, materials.pavement);
 
-    for (const side of [-1, 1]) {
-      const x = side * (12 + (i % 3) * 3);
-
-      cylinder(scene, 21, 0.55, -34, 2.8, 3.1, 0.72, mat(0x77736b), 12);
-
-      const leaves = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(2.0, 1),
-        i % 2 ? materials.leaves : materials.leaves2
-      );
-
-      leaves.position.set(x, 5, z);
-      scene.add(leaves);
-    }
-  }
-
-  // Broken-down car
+  // The protagonist's abandoned car.
   const car = new THREE.Group();
   car.position.set(-3.5, 0, 31);
-  car.rotation.y = -0.15;
   scene.add(car);
 
-  box(car, 0, 0.65, 0, 4.4, 1.1, 2.0, mat(0x343b42));
-  box(car, 0, 1.35, -0.1, 2.5, 0.85, 1.7, mat(0x20282d));
+  box(car, 0, 0.85, 0, 2.5, 0.95, 5.1, materials.red);
+  box(car, 0, 1.55, -0.25, 2.1, 0.85, 2.5, materials.red);
+  box(car, 0, 1.58, -0.25, 2.0, 0.68, 2.35, materials.glass);
 
-  for (const x of [-1.5, 1.5]) {
-    for (const z of [-1.05, 1.05]) {
-      cylinder(car, x, 0.35, z, 0.42, 0.42, 0.25, materials.dark, 12);
+  box(car, 0, 0.75, -2.58, 2.1, 0.3, 0.12, materials.metal);
+  box(car, 0, 0.75, 2.58, 2.1, 0.3, 0.12, materials.metal);
+
+  for (const x of [-1.25, 1.25]) {
+    for (const z of [-1.65, 1.65]) {
+      cylinder(
+        car,
+        x,
+        0.52,
+        z,
+        0.48,
+        0.48,
+        0.22,
+        materials.black,
+        16
+      );
     }
   }
 
-  addCollider(-3.5, 31, 4.8, 2.6);
+  for (const x of [-0.85, 0.85]) {
+    box(car, x, 0.92, -2.64, 0.48, 0.25, 0.08, materials.yellow);
+  }
 
-  // Headlights
-  const headlight = new THREE.SpotLight(0xffd8a0, 90, 30, Math.PI / 5, 0.5);
-  headlight.position.set(-3.5, 1.0, 29.5);
-  headlight.target.position.set(-3.5, 0.5, 5);
-  scene.add(headlight, headlight.target);
+  addCollider(-3.5, 31, 1.5, 3.0);
 
-  // Roadside sign
-  const roadsideSign = new THREE.Group();
-  roadsideSign.position.set(6, 0, 5);
-  scene.add(roadsideSign);
+  // A faint pool of light near the broken-down car.
+  const carLight = new THREE.PointLight(0xb58b70, 0.55, 11);
+  carLight.position.set(-3.5, 3.5, 31);
+  scene.add(carLight);
 
-  box(roadsideSign, 0, 2, 0, 0.18, 4, 0.18, materials.metal);
-  box(roadsideSign, 0, 3.5, 0, 5.5, 1.6, 0.2, mat(0x333a34));
-  addSign(roadsideSign, 'WELCOME', 0, 3.5, 0.12, 5, 1.1);
+  // Roadside sign.
+  const sign = new THREE.Group();
+  sign.position.set(6, 0, 5);
+  scene.add(sign);
 
-  // Glove compartment note
-  const note = box(scene, -3.5, 1.15, 29.4, 0.5, 0.03, 0.35, mat(0xd4c6a8));
-
-  addInteraction(-3.5, 1.3, 29.4, 3.0, 'Examine the note [E]', () => {
-    if (gameState.hasReadMessage) {
-      showMessage('The message is still in your pocket. You have read it already.');
-      return;
+  box(sign, 0, 1.8, 0, 0.22, 3.6, 0.22, materials.darkWood);
+  box(sign, 0, 3.25, 0, 4.4, 1.65, 0.22, materials.darkWood);
+  addSign(
+    sign,
+    'WELCOME TO\nASHFORD',
+    0,
+    3.25,
+    0.13,
+    4.05,
+    1.35,
+    {
+      background: '#a99b7d',
+      color: '#30271f',
+      fontSize: 78
     }
+  );
 
-    gameState.hasReadMessage = true;
+  addCollider(6, 5, 2.3, 0.3);
 
-    addClue(
-      'The message',
-      'A folded note reads: "If you remember me, come before midnight." There is no signature.'
+  // A telephone pole and sagging wires.
+  for (const z of [-20, 2, 24, 47, 70]) {
+    cylinder(
+      scene,
+      9.2,
+      4.2,
+      z,
+      0.13,
+      0.16,
+      8.4,
+      materials.darkWood,
+      8
     );
 
-    addItem('Folded message', 'A note with a message from someone who knows you.');
+    box(scene, 9.2, 7.5, z, 1.5, 0.13, 0.16, materials.darkWood);
+  }
 
-    showMessage(
-      'The paper is damp. In hurried handwriting, it says: "If you remember me, come before midnight."'
+  // Trees along the roadside.
+  for (let i = 0; i < 32; i++) {
+    const z = -75 + i * 4.7;
+    const side = i % 2 === 0 ? -1 : 1;
+    const x = side * (12 + (i % 4) * 2.2);
+
+    cylinder(
+      scene,
+      x,
+      2.1,
+      z,
+      0.35,
+      0.5,
+      4.2,
+      materials.darkWood,
+      7
     );
 
-    setObjective('Find out who sent the message. Look around the car.');
-  });
+    const foliage = new THREE.Mesh(
+      new THREE.ConeGeometry(2.5 + (i % 3) * 0.4, 6.2, 7),
+      materials.green
+    );
 
-  // Photograph
-  const photo = box(scene, -1.8, 1.1, 29.4, 0.35, 0.025, 0.45, mat(0xb7aa91));
+    foliage.position.set(x, 6.2, z);
+    foliage.castShadow = true;
+    scene.add(foliage);
+  }
 
-  addInteraction(-1.8, 1.2, 29.4, 2.5, 'Examine the photograph [E]', () => {
-    if (!gameState.hasReadMessage) {
-      showMessage('You should read the note first.');
-      return;
-    }
+  // The glovebox note.
+  addInteraction(
+    'Glovebox note',
+    -6.5,
+    1.4,
+    31,
+    5,
+    () => {
+      if (!storyFlags.readMessage) {
+        storyFlags.readMessage = true;
 
-    if (!gameState.hasFoundPhotograph) {
-      gameState.hasFoundPhotograph = true;
+        addClue(
+          'The message',
+          'A folded note in the glovebox carries a message: “If you remember me, come before midnight.”'
+        );
 
-      addClue(
-        'The photograph',
-        'The photograph shows the town diner. You are standing outside it, although you have never been here.'
-      );
+        showMessage(
+          'The handwriting is familiar, but you cannot place it.\n\n“If you remember me, come before midnight.”',
+          8000
+        );
 
-      addItem('Photograph', 'A photograph of you outside the Old Town Diner.');
+        updateObjective('Find out where the photograph was taken.');
+      } else {
+        showMessage(
+          'The note is still in your hand. The ink has begun to run.'
+        );
+      }
+    },
+    'Read note'
+  );
 
-      showMessage(
-        'You turn the photograph over. On the back, someone has written: "You have been here before."'
-      );
+  // The photograph beside the car.
+  addInteraction(
+    'Photograph',
+    -1.0,
+    1.5,
+    28.4,
+    5,
+    () => {
+      if (!storyFlags.foundPhotograph) {
+        storyFlags.foundPhotograph = true;
 
-      setObjective('Leave the car and follow the road towards the town.');
-    } else {
-      showMessage('The photograph shows you standing outside the diner.');
-    }
-  });
+        addClue(
+          'The photograph',
+          'The photograph shows you standing outside the Ashford diner. You do not remember ever visiting this town.'
+        );
 
-  // Car door / departure
-  addInteraction(-3.5, 1.5, 28, 3.5, 'Leave the car [E]', () => {
-    if (!gameState.hasReadMessage) {
-      showMessage('You should check the glove compartment before leaving.');
-      return;
-    }
+        showMessage(
+          'A photograph. You are standing outside a diner.\n\nBehind you, a sign reads ASHFORD.\n\nYou have never been here. You are almost certain.',
+          8500
+        );
 
-    showMessage('The engine is dead. You take the photograph and step onto the road.');
-    setObjective('Walk towards the town sign.');
-  });
+        updateObjective('Examine the roadside sign.');
+      } else {
+        showMessage(
+          'Your own face stares back from the photograph. The diner behind you looks familiar in a way you cannot explain.'
+        );
+      }
+    },
+    'Examine photograph'
+  );
 
-  // Town entrance trigger
-  addInteraction(6, 1.5, 5, 4, 'Examine the town sign [E]', () => {
-    if (!gameState.hasReadMessage) {
-      showMessage('You have no reason to leave the road yet.');
-      return;
-    }
+  // A distant light suggests the town is just beyond the road.
+  addPointLight(scene, 0xd19b63, 0.8, 45, 0, 7, -48);
 
-    if (!gameState.hasEnteredTown) {
-      gameState.hasEnteredTown = true;
-      currentChapter = 'town';
+  addInteraction(
+    'Ashford sign',
+    6,
+    2.4,
+    5,
+    5,
+    () => {
+      if (!storyFlags.examinedSign) {
+        storyFlags.examinedSign = true;
 
-      addClue(
-        'The town sign',
-        'The sign has no town name. Someone has scratched away the letters.'
-      );
+        addClue(
+          'The Ashford sign',
+          'The sign welcomes visitors to Ashford. Someone has scratched a second line into the wood: “YOU HAVE BEEN HERE BEFORE.”'
+        );
 
-      showMessage(
-        'The sign has been scratched clean. Beyond it, a row of streetlights leads into the town.'
-      );
+        showMessage(
+          'ASHFORD\n\nSomeone has carved words into the back of the sign:\n\nYOU HAVE BEEN HERE BEFORE.',
+          8000
+        );
 
-      setObjective('Find somewhere to ask for help. The diner is open.');
-    }
-  });
+        updateObjective('Walk down the road towards Ashford.');
+      } else {
+        showMessage('The sign creaks softly in the wind.');
+      }
+    },
+    'Examine sign'
+  );
 
-  addInteraction(0, 1.5, -2, 4, 'Walk into town [E]', () => {
-    if (!gameState.hasEnteredTown) {
-      showMessage('You should examine the sign first.');
-      return;
-    }
+  // A telephone beside the road.
+  const telephone = new THREE.Group();
+  telephone.position.set(5.5, 0, 17);
+  scene.add(telephone);
 
-    showMessage('The town is quiet. Too quiet.');
-  });
+  box(telephone, 0, 1.35, 0, 0.85, 2.7, 0.55, materials.red);
+  box(telephone, 0, 2.3, -0.31, 0.65, 0.55, 0.08, materials.paperDark);
+  box(telephone, 0, 1.35, -0.31, 0.55, 0.85, 0.08, materials.black);
+
+  addInteraction(
+    'Roadside telephone',
+    5.5,
+    1.5,
+    17,
+    4,
+    () => {
+      if (!storyFlags.heardTelephone) {
+        storyFlags.heardTelephone = true;
+
+        addClue(
+          'The roadside telephone',
+          'The disconnected telephone rings once. A voice whispers your name, then says: “Room nine. Before you arrive.”'
+        );
+
+        showMessage(
+          'The telephone rings.\n\nYou lift the receiver.\n\nA voice whispers your name.\n\n“Room nine. Before you arrive.”\n\nThe line goes dead.',
+          9000
+        );
+      } else {
+        showMessage('The receiver is silent. There is no dial tone.');
+      }
+    },
+    'Answer telephone'
+  );
 }
 
-// --------------------------------------------------
-// TOWN BUILDINGS
-// --------------------------------------------------
+function toggleBuildingDoor(building) {
+  const door = building?.userData?.door;
 
-function makeBuilding(options) {
+  if (!door) {
+    showMessage('There is no working door here.');
+    return;
+  }
+
+  door.userData.open = !door.userData.open;
+
+  // Rotate around the hinge rather than the centre of the door.
+  door.rotation.y = door.userData.open ? -Math.PI / 2 : 0;
+
+  showMessage(
+    door.userData.open
+      ? 'The door swings open.'
+      : 'The door closes.'
+  );
+}
+
+
+function makeBuilding(options = {}) {
   const {
-    x, z, width, depth, height, wall, name,
-    diner = false
+    x = 0,
+    z = 0,
+    width = 10,
+    depth = 8,
+    height = 5,
+    style = 'brick',
+    name = 'Building',
+    sign = name.toUpperCase(),
+    floors = 1,
+    frontDoor = true,
+    doorX = 0,
+    doorWidth = 1.8,
+    windows = true
   } = options;
 
   const group = new THREE.Group();
   group.position.set(x, 0, z);
   scene.add(group);
 
-  if (diner) {
-    // Back and side walls
-    box(group, 0, height / 2, -depth / 2, width, height, 0.3, wall);
-    box(group, -width / 2, height / 2, 0, 0.3, height, depth, wall);
-    box(group, width / 2, height / 2, 0, 0.3, height, depth, wall);
+  const wallMaterial =
+    style === 'brick' || style === 'diner'
+      ? materials.brick
+      : style === 'wood'
+        ? materials.fadedWood
+        : materials.interiorWall;
 
-    // Front wall: leave the entrance open
-    box(group, -4.25, height / 2, depth / 2, 6.5, height, 0.3, wall);
-    box(group, 4.25, height / 2, depth / 2, 6.5, height, 0.3, wall);
-    box(group, 0, height - 0.5, depth / 2, 2, 1, 0.3, wall);
+  const roofMaterial =
+    style === 'wood'
+      ? materials.darkWood
+      : materials.roof;
 
-    // Roof
-    box(group, 0, height + 0.12, 0, width + 0.65, 0.28, depth + 0.55, materials.roof);
+  const frontZ = depth / 2;
+  const backZ = -depth / 2;
 
-    // Collision boundaries, leaving entrance gap
-    addCollider(x, z - depth / 2, width, 0.55);
-    addCollider(x - width / 2, z, 0.55, depth);
-    addCollider(x + width / 2, z, 0.55, depth);
-    addCollider(x - 4.25, z + depth / 2, 6.5, 0.55);
-    addCollider(x + 4.25, z + depth / 2, 6.5, 0.55);
+  // Floor.
+  box(
+    group,
+    0, 0.12, 0,
+    width, 0.24, depth,
+    materials.floor
+  );
 
-    // Entrance frame
-    box(group, -1.0, 1.3, depth / 2 + 0.12, 0.15, 2.6, materials.trim);
-    box(group, 1.0, 1.3, depth / 2 + 0.12, 0.15, 2.6, materials.trim);
+  // Back wall.
+  box(
+    group,
+    0,
+    height / 2 + 0.12,
+    backZ,
+    width,
+    height,
+    0.3,
+    wallMaterial
+  );
 
-    // Hinged door
-    const doorPivot = new THREE.Group();
-    doorPivot.position.set(-0.92, 0, depth / 2 + 0.2);
-    group.add(doorPivot);
+  // Left and right walls.
+  box(
+    group,
+    -width / 2,
+    height / 2 + 0.12,
+    0,
+    0.3,
+    height,
+    depth,
+    wallMaterial
+  );
 
-    box(doorPivot, 0.46, 1.2, 0, 0.92, 2.35, 0.12, materials.wood);
-    box(doorPivot, 0.46, 1.65, 0.075, 0.58, 0.75, 0.025, materials.glass);
-    box(doorPivot, 0.78, 1.05, 0.12, 0.06, 0.17, 0.07, mat(0xb69a65));
+  box(
+    group,
+    width / 2,
+    height / 2 + 0.12,
+    0,
+    0.3,
+    height,
+    depth,
+    wallMaterial
+  );
 
-    box(group, 0, 3.35, depth / 2 + 0.85, width * 0.86, 0.22, 1.55, mat(0x8d7560));
+  // Front wall, with a genuine doorway gap.
+  if (frontDoor) {
+    const doorLeft = doorX - doorWidth / 2;
+    const doorRight = doorX + doorWidth / 2;
 
-    for (let i = 0; i < 9; i++) {
+    const leftWidth = doorLeft + width / 2;
+    const rightWidth = width / 2 - doorRight;
+
+    if (leftWidth > 0.1) {
       box(
         group,
-        -width * 0.4 + i * width * 0.1,
-        3.22,
-        depth / 2 + 0.85,
-        0.08, 0.12, 1.52,
-        mat(i % 2 ? 0xb8a58b : 0x694b43)
+        -width / 2 + leftWidth / 2,
+        height / 2 + 0.12,
+        frontZ,
+        leftWidth,
+        height,
+        0.3,
+        wallMaterial
       );
     }
 
-    box(group, 0, height - 0.25, depth / 2 + 0.18, 8.5, 1, 0.22, materials.trim);
+    if (rightWidth > 0.1) {
+      box(
+        group,
+        doorRight + rightWidth / 2,
+        height / 2 + 0.12,
+        frontZ,
+        rightWidth,
+        height,
+        0.3,
+        wallMaterial
+      );
+    }
 
-    addSign(
+    // Wall above the doorway.
+    box(
       group,
-      name,
+      doorX,
+      height - 0.35,
+      frontZ,
+      doorWidth,
+      0.7,
+      0.3,
+      wallMaterial
+    );
+  } else {
+    box(
+      group,
       0,
-      height - 0.25,
-      depth / 2 + 0.31,
-      8.1,
-      0.78,
-      { background: '#341b1b', foreground: '#f1c5a0', emissive: true }
+      height / 2 + 0.12,
+      frontZ,
+      width,
+      height,
+      0.3,
+      wallMaterial
     );
+  }
 
-    addInteraction(
-      x,
-      1.4,
-      z + depth / 2 + 1.3,
-      3.2,
-      'Open / close the diner door [E]',
-      () => {
-        dinerDoorOpen = !dinerDoorOpen;
-        doorPivot.rotation.y = dinerDoorOpen ? -Math.PI / 2 : 0;
-        gameState.hasOpenedDiner = true;
+  // Roof.
+  box(
+    group,
+    0,
+    height + 0.42,
+    0,
+    width + 0.6,
+    0.55,
+    depth + 0.6,
+    roofMaterial
+  );
 
-        if (dinerDoorOpen) {
-          showMessage('The door creaks open. A bell rings somewhere inside.');
-          setObjective('Enter the diner and look around.');
-        } else {
-          showMessage('The diner door closes behind you.');
-        }
+  // Front roof trim.
+  box(
+    group,
+    0,
+    height + 0.12,
+    frontZ + 0.18,
+    width + 0.45,
+    0.18,
+    0.4,
+    materials.darkWood
+  );
+
+  // Front windows.
+  if (windows) {
+    const windowCount = Math.max(2, Math.floor(width / 3.3));
+    const spacing = width / windowCount;
+    const winW = Math.min(1.65, spacing * 0.58);
+    const windowY = floors > 1 ? 2.25 : 2.15;
+
+    for (let i = 0; i < windowCount; i++) {
+      const wx = -width / 2 + spacing * (i + 0.65);
+
+      // Leave the central diner entrance clear.
+      if (style === 'diner' && Math.abs(wx - doorX) < 1.8) {
+        continue;
       }
+
+      box(
+        group,
+        wx,
+        windowY,
+        frontZ + 0.17,
+        winW + 0.22,
+        1.75,
+        0.12,
+        materials.darkWood
+      );
+
+      box(
+        group,
+        wx,
+        windowY,
+        frontZ + 0.25,
+        winW,
+        1.53,
+        0.07,
+        materials.windowGlow
+      );
+
+      box(
+        group,
+        wx,
+        windowY,
+        frontZ + 0.3,
+        0.07,
+        1.55,
+        0.08,
+        materials.darkWood
+      );
+
+      box(
+        group,
+        wx,
+        windowY,
+        frontZ + 0.3,
+        winW,
+        0.07,
+        0.08,
+        materials.darkWood
+      );
+    }
+  }
+
+  // Door and frame.
+  if (frontDoor) {
+    const door = new THREE.Group();
+
+    // The group origin is the hinge.
+    door.position.set(
+      doorX - doorWidth / 2,
+      0.12,
+      frontZ + 0.22
     );
 
-    return group;
+    group.add(door);
+
+    // Door itself.
+    box(
+      door,
+      doorWidth / 2,
+      height / 2 - 0.05,
+      0,
+      doorWidth - 0.12,
+      height - 0.2,
+      0.16,
+      materials.darkWood
+    );
+
+    // Decorative door panel.
+    box(
+      door,
+      doorWidth / 2,
+      height / 2 - 0.05,
+      0.1,
+      doorWidth - 0.35,
+      height - 0.5,
+      0.04,
+      materials.fadedWood
+    );
+
+    // Door handle.
+    cylinder(
+      door,
+      doorWidth - 0.32,
+      1.2,
+      0.17,
+      0.07,
+      0.07,
+      0.08,
+      materials.yellow,
+      8
+    );
+
+    // Door frame.
+    box(
+      group,
+      doorX - doorWidth / 2 - 0.08,
+      height / 2 + 0.12,
+      frontZ + 0.25,
+      0.15,
+      height + 0.2,
+      0.25,
+      materials.darkWood
+    );
+
+    box(
+      group,
+      doorX + doorWidth / 2 + 0.08,
+      height / 2 + 0.12,
+      frontZ + 0.25,
+      0.15,
+      height + 0.2,
+      0.25,
+      materials.darkWood
+    );
+
+    box(
+      group,
+      doorX,
+      height + 0.15,
+      frontZ + 0.25,
+      doorWidth + 0.3,
+      0.2,
+      0.25,
+      materials.darkWood
+    );
+
+    door.userData.isDoor = true;
+    door.userData.open = false;
+
+    group.userData.door = door;
   }
 
-  // Solid buildings
-  box(group, 0, height / 2, 0, width, height, depth, wall);
-  box(group, 0, height + 0.12, 0, width + 0.65, 0.28, depth + 0.55, materials.roof);
+  // Building sign.
+  box(
+    group,
+    0,
+    height - 0.25,
+    frontZ + 0.35,
+    Math.min(width - 1, 7),
+    0.9,
+    0.2,
+    materials.darkWood
+  );
 
-  addCollider(x, z, width + 0.5, depth + 0.5);
+  addSign(
+    group,
+    sign,
+    0,
+    height - 0.25,
+    frontZ + 0.47,
+    Math.min(width - 1.2, 6.8),
+    0.7,
+    {
+      background: '#b5a17e',
+      color: '#30271f',
+      fontSize: 58
+    }
+  );
 
-  // Front windows
-  for (let i = 0; i < 3; i++) {
-    const wx = -width / 2 + 2.5 + i * (width - 5) / 2;
+  // Building collision.
+  addCollider(
+    x,
+    z - depth / 2,
+    width / 2 + 0.2,
+    0.25
+  );
 
-    box(group, wx, 2.1, depth / 2 + 0.16, 1.5, 1.6, 0.1, materials.glass);
-    box(group, wx, 2.1, depth / 2 + 0.23, 1.62, 0.08, 0.08, materials.trim);
-    box(group, wx, 2.1, depth / 2 + 0.23, 0.08, 1.72, 0.08, materials.trim);
+  addCollider(
+    x - width / 2,
+    z,
+    0.25,
+    depth / 2
+  );
+
+  addCollider(
+    x + width / 2,
+    z,
+    0.25,
+    depth / 2
+  );
+
+  // Front wall collision, leaving the doorway gap.
+  if (frontDoor) {
+    const left = doorX - doorWidth / 2;
+    const right = doorX + doorWidth / 2;
+
+    if (left > -width / 2) {
+      addCollider(
+        x + (-width / 2 + left) / 2,
+        z + frontZ,
+        (left + width / 2) / 2,
+        0.25
+      );
+    }
+
+    if (right < width / 2) {
+      addCollider(
+        x + (right + width / 2) / 2,
+        z + frontZ,
+        (width / 2 - right) / 2,
+        0.25
+      );
+    }
+  } else {
+    addCollider(
+      x,
+      z + frontZ,
+      width / 2,
+      0.25
+    );
   }
-
-  box(group, 0, height - 0.25, depth / 2 + 0.15, Math.min(width * 0.78, 8.5), 0.9, 0.2, materials.trim);
-  addSign(group, name, 0, height - 0.25, depth / 2 + 0.28, Math.min(width * 0.75, 8.1), 0.7);
 
   return group;
 }
 
+
 function buildDinerInterior(diner) {
-  // All positions here are LOCAL to the diner group.
-  // This fixes the previous world-coordinate placement problem.
-
-  box(diner, 0, 0.13, 0, 14.3, 0.18, 10.3, mat(0x51483f));
-  box(diner, 0, 5.35, 0, 14.3, 0.18, 10.3, mat(0x29272a));
-
-  // Counter
-  box(diner, 0, 1.0, -3.7, 7.5, 1.7, 1.0, mat(0x49362c));
-  box(diner, 0, 1.9, -3.7, 7.7, 0.18, 1.1, mat(0x8b8171));
-
-  // Stools
-  for (let i = 0; i < 5; i++) {
-    const x = -3 + i * 1.5;
-
-    cylinder(diner, x, 0.65, -2.7, 0.28, 0.28, 0.12, mat(0x8c3930), 12);
-    cylinder(diner, x, 0.32, -2.7, 0.06, 0.06, 0.58, materials.metal);
-  }
-
-  // Booths
-  for (const x of [-4.5, 0, 4.5]) {
-    box(diner, x, 0.55, 2.0, 2.4, 0.75, 0.75, mat(0x713c34));
-    box(diner, x, 1.1, 1.72, 2.4, 0.65, 0.2, mat(0x713c34));
-    box(diner, x, 0.9, 3.0, 1.4, 0.12, 0.9, mat(0x654a36));
-  }
-
-  // Tables
-  for (const x of [-5, 0, 5]) {
-    cylinder(diner, x, 0.95, 3.0, 0.65, 0.65, 0.12, mat(0x88735c), 12);
-    cylinder(diner, x, 0.48, 3.0, 0.08, 0.08, 0.85, materials.metal);
-  }
-
-  // Kitchen partition, with a gap in the centre
-  box(diner, -3.5, 1.4, -3.65, 7, 2.8, 0.12, mat(0x282522));
-  box(diner, 0, 2.8, -3.65, 1.5, 0.12, 0.12, mat(0x282522));
-
-  // Kitchen equipment
-  box(diner, 0, 1.0, -8.0, 6.5, 1.8, 1.1, mat(0x55514b));
-  box(diner, 0, 1.95, -8.0, 6.6, 0.15, 1.2, mat(0x88847c));
-
-  for (let i = 0; i < 3; i++) {
-    box(diner, -2 + i * 2, 2.8, -9.8, 1.5, 0.12, 0.35, materials.metal);
-  }
-
-  // Interior lights
-  for (const x of [-5, 0, 5]) {
-    addPointLight(diner, x, 4.5, -1, 0xd39a61, 1.2, 9);
-  }
-
-  // Menu
-  box(diner, 0, 3.5, -5.45, 3.2, 1.5, 0.12, mat(0x171716));
-  addSign(
+  // Floor and ceiling.
+  box(
     diner,
-    'BREAKFAST ALL DAY',
-    0,
-    3.5,
-    -5.36,
-    2.9,
-    0.9,
-    { background: '#171716', foreground: '#e3d2ad' }
+    0, 0.13, 0,
+    14.5, 0.2, 10.5,
+    materials.tile
   );
 
-  // Interactable radio
-  box(diner, -5.5, 2.05, -3.65, 0.7, 0.35, 0.35, mat(0x242323));
+  box(
+    diner,
+    0, 5.35, 0,
+    14.5, 0.2, 10.5,
+    materials.ceiling
+  );
 
-  addInteraction(-25.5, 2.1, -34.65, 2.3, 'Listen to the radio [E]', () => {
-    gameState.hasHeardRadio = true;
+  // Interior walls.
+  box(
+    diner,
+    0, 2.65, -5.1,
+    14.5, 5.1, 0.18,
+    materials.interiorWall
+  );
 
-    showMessage(
-      'The radio crackles. A woman whispers: "He came back. He always comes back."'
+  box(
+    diner,
+    -7.15, 2.65, 0,
+    0.18, 5.1, 10.2,
+    materials.interiorWall
+  );
+
+  box(
+    diner,
+    7.15, 2.65, 0,
+    0.18, 5.1, 10.2,
+    materials.interiorWall
+  );
+
+  // Counter.
+  box(
+    diner,
+    0, 1, -3.7,
+    10.5, 1.7, 1.0,
+    materials.counter
+  );
+
+  box(
+    diner,
+    0, 1.9, -3.7,
+    10.8, 0.18, 1.25,
+    materials.darkWood
+  );
+
+  // Counter stools.
+  for (let i = 0; i < 7; i++) {
+    const x = -4.5 + i * 1.5;
+
+    cylinder(
+      diner,
+      x, 0.65, -2.7,
+      0.35, 0.35, 0.18,
+      materials.red
     );
 
-    addClue(
-      'The radio broadcast',
-      'A woman on the diner radio seems to know that someone has returned to town.'
+    cylinder(
+      diner,
+      x, 0.32, -2.7,
+      0.07, 0.07, 0.65,
+      materials.metal
     );
 
-    setObjective('Find out who the woman was talking about.');
-  });
+    cylinder(
+      diner,
+      x, 0.12, -2.7,
+      0.28, 0.28, 0.08,
+      materials.metal
+    );
+  }
 
-  // Interactable ledger in diner
-  box(diner, 5.5, 1.1, -3.5, 0.7, 0.08, 0.5, mat(0x493b2c));
+  // Booths and tables.
+  for (const x of [-4.5, 0, 4.5]) {
+    box(
+      diner,
+      x, 0.7, 2.5,
+      3.5, 1.25, 0.5,
+      materials.red
+    );
 
-  addInteraction(-14.5, 1.2, -34.5, 2.2, 'Read the ledger [E]', () => {
-    if (!gameState.hasReadLedger) {
-      gameState.hasReadLedger = true;
+    box(
+      diner,
+      x, 0.7, 4.0,
+      3.5, 1.25, 0.5,
+      materials.red
+    );
 
-      showMessage(
-        'The ledger contains a list of names. The final entry is your own name, dated tomorrow.'
-      );
+    box(
+      diner,
+      x, 1.05, 3.25,
+      2.1, 0.16, 1.3,
+      materials.darkWood
+    );
 
-      addClue(
-        'The diner ledger',
-        'A ledger behind the counter lists the protagonist as a visitor, dated tomorrow.'
-      );
+    cylinder(
+      diner,
+      x, 0.55, 3.25,
+      0.09, 0.09, 0.9,
+      materials.metal
+    );
+  }
 
-      setObjective('Investigate the county records office.');
-    } else {
-      showMessage('Your name is still the last entry in the ledger.');
+  // Kitchen partition.
+  box(
+    diner,
+    -3.5, 1.4, -3.65,
+    0.18, 2.8, 2.5,
+    materials.interiorWall
+  );
+
+  box(
+    diner,
+    0, 2.8, -3.65,
+    7.2, 0.18, 2.5,
+    materials.interiorWall
+  );
+
+  // Kitchen equipment.
+  box(
+    diner,
+    0, 1, -8,
+    6.8, 1.8, 1.2,
+    materials.metal
+  );
+
+  box(
+    diner,
+    0, 2, -8,
+    6.8, 0.15, 1.2,
+    materials.darkWood
+  );
+
+  for (let i = 0; i < 4; i++) {
+    box(
+      diner,
+      -2.4 + i * 1.6,
+      1.9,
+      -8,
+      1.0, 0.1, 0.8,
+      materials.black
+    );
+  }
+
+  // Shelves and bottles.
+  for (let i = 0; i < 5; i++) {
+    const shelfX = -4 + i * 2;
+
+    box(
+      diner,
+      shelfX, 3.2, -9.8,
+      1.5, 0.18, 0.5,
+      materials.darkWood
+    );
+
+    cylinder(
+      diner,
+      shelfX, 3.65, -9.8,
+      0.25, 0.25, 0.75,
+      materials.green
+    );
+  }
+
+  // Ceiling lights.
+  for (const x of [-5, 0, 5]) {
+    cylinder(
+      diner,
+      x, 5.15, -1,
+      0.45, 0.45, 0.12,
+      materials.yellow
+    );
+
+    addPointLight(
+      diner,
+      0xffd49a,
+      1.0,
+      10,
+      x,
+      4.8,
+      -1
+    );
+  }
+
+  // Menu board.
+  box(
+    diner,
+    0, 3.5, -5.45,
+    5.5, 1.6, 0.15,
+    materials.darkWood
+  );
+
+  addSign(
+    diner,
+    'ASHFORD DINER\nCOFFEE · PIE · BREAKFAST',
+    0,
+    3.5,
+    -5.34,
+    5.2,
+    1.35,
+    {
+      background: '#d1c4a7',
+      color: '#33251d',
+      fontSize: 47
     }
-  });
+  );
+
+  // Radio.
+  box(
+    diner,
+    -5.5, 2.05, -3.65,
+    0.9, 0.6, 0.6,
+    materials.black
+  );
+
+  box(
+    diner,
+    -5.5, 2.1, -3.31,
+    0.6, 0.25, 0.05,
+    materials.metal
+  );
+
+  addInteraction(
+    'Diner radio',
+    -25.5,
+    2.1,
+    -34.65,
+    4,
+    () => {
+      if (!storyFlags.heardRadio) {
+        storyFlags.heardRadio = true;
+
+        addClue(
+          'The diner broadcast',
+          'The radio announces that Ashford has no missing persons. The announcer then says: “There is no one here by that name.”'
+        );
+
+        showMessage(
+          'A burst of static.\n\n“...the county office confirms there are no missing persons in Ashford.”\n\nA pause.\n\n“There is no one here by that name.”\n\nThe broadcast ends.',
+          9000
+        );
+
+        updateObjective('Examine the diner ledger.');
+      } else {
+        showMessage('Only static comes from the radio.');
+      }
+    },
+    'Listen to radio'
+  );
+
+  // Ledger.
+  box(
+    diner,
+    5.5, 1.1, -3.5,
+    0.9, 0.08, 0.65,
+    materials.paper
+  );
+
+  addInteraction(
+    'Diner ledger',
+    -14.5,
+    1.2,
+    -34.5,
+    4,
+    () => {
+      if (!storyFlags.readLedger) {
+        storyFlags.readLedger = true;
+
+        addClue(
+          'The diner ledger',
+          'The ledger contains names and dates, but every entry for the current month has been crossed out. One name remains: yours.'
+        );
+
+        showMessage(
+          'The ledger is old and stained.\n\nMost of the pages are filled with ordinary names, dates and orders.\n\nThe current month has been crossed out.\n\nAt the bottom of the page, one name remains untouched.\n\nYour name.',
+          9500
+        );
+
+        updateObjective('Find the county records office.');
+      } else {
+        showMessage(
+          'Your name is still written at the bottom of the ledger.'
+        );
+      }
+    },
+    'Read ledger'
+  );
+
+  // Working diner entrance.
+  addInteraction(
+    'Diner entrance',
+    -20,
+    1.5,
+    -25.1,
+    4,
+    () => toggleBuildingDoor(diner),
+    'Open or close door'
+  );
 }
 
+
+function makeRecordsOffice() {
+  const office = makeBuilding({
+    x: -20,
+    z: -12,
+    width: 13,
+    depth: 10,
+    height: 5.2,
+    style: 'brick',
+    name: 'County Records Office',
+    sign: 'COUNTY RECORDS',
+    doorX: 0,
+    doorWidth: 2
+  });
+
+  // Floor and ceiling.
+  box(
+    office,
+    0, 0.15, 0,
+    12.6, 0.18, 9.6,
+    materials.floor
+  );
+
+  box(
+    office,
+    0, 5.2, 0,
+    12.6, 0.18, 9.6,
+    materials.ceiling
+  );
+
+  // Reception desk.
+  box(
+    office,
+    0, 1.0, 1.5,
+    7.0, 1.5, 1.2,
+    materials.darkWood
+  );
+
+  box(
+    office,
+    0, 1.8, 1.5,
+    7.2, 0.15, 1.35,
+    materials.fadedWood
+  );
+
+  // Desk chair.
+  box(
+    office,
+    0, 0.8, -0.2,
+    0.8, 1.2, 0.8,
+    materials.cloth
+  );
+
+  cylinder(
+    office,
+    0, 0.2, -0.2,
+    0.08, 0.08, 0.8,
+    materials.metal
+  );
+
+  // Filing cabinets.
+  for (let i = 0; i < 4; i++) {
+    const x = -4.5 + i * 3.0;
+
+    box(
+      office,
+      x, 1.6, -3.8,
+      2.3, 3.0, 0.9,
+      materials.metal
+    );
+
+    for (let drawer = 0; drawer < 4; drawer++) {
+      box(
+        office,
+        x,
+        0.55 + drawer * 0.72,
+        -3.29,
+        2.0,
+        0.55,
+        0.08,
+        materials.darkWood
+      );
+
+      box(
+        office,
+        x,
+        0.55 + drawer * 0.72,
+        -3.22,
+        0.25,
+        0.08,
+        0.06,
+        materials.yellow
+      );
+    }
+  }
+
+  // Folders and paperwork.
+  for (let i = 0; i < 8; i++) {
+    box(
+      office,
+      -2.8 + (i % 4) * 1.7,
+      1.9 + Math.floor(i / 4) * 0.12,
+      1.35,
+      1.1,
+      0.12,
+      0.75,
+      i % 2 ? materials.paperDark : materials.paper
+    );
+  }
+
+  // Wall clock.
+  cylinder(
+    office,
+    5.2, 3.7, -4.75,
+    0.6, 0.6, 0.15,
+    materials.darkWood,
+    24
+  );
+
+  cylinder(
+    office,
+    5.2, 3.7, -4.65,
+    0.48, 0.48, 0.05,
+    materials.paper,
+    24
+  );
+
+  box(
+    office,
+    5.2, 3.7, -4.58,
+    0.04, 0.55, 0.04,
+    materials.black
+  );
+
+  box(
+    office,
+    5.4, 3.7, -4.57,
+    0.4, 0.04, 0.04,
+    materials.black
+  );
+
+  addPointLight(
+    office,
+    0xffd7a0,
+    0.9,
+    12,
+    0,
+    4.5,
+    0
+  );
+
+  // Reception desk interaction.
+  addInteraction(
+    'County records desk',
+    -20,
+    1.2,
+    -10.5,
+    4,
+    () => {
+      if (!storyFlags.readFile) {
+        showMessage(
+          'A handwritten note lies on the desk.\n\n“Records for the current year have been transferred to the lower cabinet.”',
+          7000
+        );
+      } else {
+        showMessage(
+          'The desk is covered in old paperwork.'
+        );
+      }
+    },
+    'Examine desk'
+  );
+
+  // File interaction.
+  addInteraction(
+    'County records file',
+    -24.8,
+    1.5,
+    -15.3,
+    4,
+    () => {
+      if (!storyFlags.readFile) {
+        storyFlags.readFile = true;
+
+        addClue(
+          'The county file',
+          'The file contains a photograph of the town square. Several people are visible, but the corresponding names have been removed from the records.'
+        );
+
+        showMessage(
+          'The folder is labelled with the current year.\n\nInside are photographs of Ashford residents.\n\nThe names beside the photographs have been cut out of the paper.\n\nOne photograph is dated tomorrow.',
+          9500
+        );
+
+        updateObjective('Search the records office for a key.');
+      } else {
+        showMessage(
+          'The photographs are still inside the folder.'
+        );
+      }
+    },
+    'Read file'
+  );
+
+  // Brass key interaction.
+  addInteraction(
+    'Lower filing cabinet',
+    -16.8,
+    1.2,
+    -15.3,
+    4,
+    () => {
+      if (!storyFlags.foundKey) {
+        storyFlags.foundKey = true;
+
+        addItem(
+          'Brass room key',
+          'A small brass key stamped with the number 9.'
+        );
+
+        addClue(
+          'The brass key',
+          'A brass key stamped with the number 9 was hidden inside the lower filing cabinet.'
+        );
+
+        showMessage(
+          'Behind a row of old folders, you find a brass key.\n\nA small number has been engraved into it.\n\n9.',
+          7000
+        );
+
+        updateObjective('Find the motel and open Room 9.');
+      } else {
+        showMessage('The cabinet is empty.');
+      }
+    },
+    'Search cabinet'
+  );
+
+  // Working records-office entrance.
+  addInteraction(
+    'Records office entrance',
+    -20,
+    1.5,
+    -6.9,
+    4,
+    () => toggleBuildingDoor(office),
+    'Open or close door'
+  );
+
+  return office;
+}
+
+
 function buildTown() {
-  // Main street
-  box(scene, 0, -0.35, -35, 230, 0.7, 250, materials.ground);
-  box(scene, 0, -0.015, -40, 13, 0.12, 190, materials.road);
-  box(scene, 0, -0.015, -34, 180, 0.12, 13, materials.road);
+  // Main street.
+  box(
+    scene,
+    0, -0.25, -50,
+    100, 0.35, 125,
+    materials.road
+  );
 
-  // Sidewalks
-  box(scene, -8.1, 0.12, -40, 2, 0.22, 190, materials.pavement);
-  box(scene, 8.1, 0.12, -40, 2, 0.22, 190, materials.pavement);
+  box(
+    scene,
+    -11, -0.05, -50,
+    5, 0.2, 125,
+    materials.pavement
+  );
 
-  // Town square
-  box(scene, 21, 0.075, -34, 29, 0.22, 30, materials.pavement);
+  box(
+    scene,
+    11, -0.05, -50,
+    5, 0.2, 125,
+    materials.pavement
+  );
 
-  cylinder(scene, 21, 0.55, -34, 2.8, 3.1, 0.72, mat(0x77736b), scene, 12);
-  cylinder(scene, 21, 0.91, -34, 2.45, 2.45, 0.08, mat(0x263b43), scene, 12);
-  cylinder(scene, 21, 1.25, -34, 0.55, 0.8, 0.65, mat(0x77736b), scene, 8);
+  // Road markings.
+  for (let z = -108; z < 15; z += 12) {
+    box(
+      scene,
+      0, -0.04, z,
+      0.12, 0.03, 5,
+      materials.yellow
+    );
+  }
 
-  addCollider(21, -34, 5.8, 5.8);
+  // Town square.
+  box(
+    scene,
+    21, -0.05, -34,
+    27, 0.25, 25,
+    materials.pavement
+  );
 
-  // Main buildings
-  const recordsOffice = makeRecordsOffice();
+  // Fountain.
+  cylinder(
+    scene,
+    21, 0.3, -34,
+    4.5, 4.5, 0.6,
+    materials.darkWood,
+    24
+  );
 
-  makeBuilding({
-    x: 20, z: -55, width: 13, depth: 10, height: 5.5,
-    wall: materials.brickLight, name: 'MERCANTILE'
-  });
+  cylinder(
+    scene,
+    21, 0.65, -34,
+    3.8, 3.8, 0.15,
+    materials.metal,
+    24
+  );
 
-  makeBuilding({
-    x: 20, z: -12, width: 12, depth: 10, height: 5.2,
-    wall: materials.green, name: 'PHARMACY'
-  });
+  cylinder(
+    scene,
+    21, 1.15, -34,
+    0.5, 0.7, 1.0,
+    materials.metal,
+    16
+  );
 
-  makeBuilding({
-    x: -20, z: -12, width: 13, depth: 10, height: 5.2,
-    wall: materials.plaster, name: 'COUNTY RECORDS'
-  });
+  cylinder(
+    scene,
+    21, 1.8, -34,
+    0.15, 0.2, 0.5,
+    materials.metal,
+    12
+  );
 
-  makeBuilding({
-    x: 45, z: -55, width: 14, depth: 11, height: 5.5,
-    wall: materials.blue, name: 'HARDWARE & FEED'
-  });
+  addCollider(21, -34, 2.4, 2.4);
 
-  // Diner and interior
+  // ------------------------------------------------
+  // ASHFORD DINER
+  // ------------------------------------------------
+
   const diner = makeBuilding({
     x: -20,
     z: -31,
     width: 15,
     depth: 11,
-    height: 5.5,
-    wall: materials.brick,
-    name: 'THE OLD TOWN DINER',
-    diner: true
+    height: 5.3,
+    style: 'diner',
+    name: 'Ashford Diner',
+    sign: 'ASHFORD DINER',
+    doorX: 0,
+    doorWidth: 2
   });
 
   buildDinerInterior(diner);
 
-  // Church
-  const church = new THREE.Group();
-  church.position.set(-45, 0, -90);
-  scene.add(church);
+  // ------------------------------------------------
+  // COUNTY RECORDS OFFICE
+  // ------------------------------------------------
 
-  box(church, 0, 3, 0, 17, 6, 15, mat(0x777064));
-  box(church, 0, 6.2, 0, 18, 0.4, materials.roof);
-  box(church, 0, 8, -5, 4, 4, mat(0x6a6258));
-  cylinder(church, 0, 11, -5, 0.08, 0.08, 2, materials.metal, 6);
-  addSign(church, 'ST. MARYS', 0, 4.6, 7.7, 5.5, 0.9);
+  makeRecordsOffice();
 
-  addCollider(-45, -90, 17.5, 15.5);
+  // ------------------------------------------------
+  // MERCANTILE
+  // ------------------------------------------------
 
-  // Cemetery
-  for (let i = 0; i < 18; i++) {
-    const x = -55 + (i % 6) * 3.2;
-    const z = -105 + Math.floor(i / 6) * 3.5;
-
-    box(scene, x, 0.55, z, 0.9, 1.1, 0.25, mat(0x8a867a));
-  }
-
-  // Motel
-  const motel = new THREE.Group();
-  motel.position.set(43, 0, -95);
-  scene.add(motel);
-
-  box(motel, 0, 2.4, 0, 24, 4.8, 8, materials.green);
-  box(motel, 0, 4.9, 0, 24.5, 0.3, 8.5, materials.roof);
-
-  for (let i = 0; i < 6; i++) {
-    const x = -10 + i * 4;
-    box(motel, x, 2.1, 4.1, 2.4, 2.3, 0.12, materials.wood);
-    box(motel, x, 2.5, 4.2, 1.5, 1.0, 0.04, materials.glass);
-  }
-
-  box(motel, 0, 5.8, 4.5, 8, 1.5, 0.3, materials.trim);
-  addSign(motel, 'MOTEL', 0, 5.8, 4.7, 7, 1.0);
-  addCollider(43, -95, 24.5, 9);
-
-  // Gas station
-  const gas = new THREE.Group();
-  gas.position.set(43, 0, -25);
-  scene.add(gas);
-
-  box(gas, 0, 2.2, 0, 13, 4.4, 9, mat(0x7a6b5a));
-  box(gas, 0, 4.6, 0, 13.5, 0.3, 9.5, materials.roof);
-  box(gas, 0, 4.8, -8, 13, 0.4, 8, mat(0x77736b));
-
-  for (const x of [-5.5, 5.5]) {
-    box(gas, x, 2.4, -8, 0.3, 4.8, 0.3, mat(0x77736b));
-  }
-
-  for (const x of [-3.5, 3.5]) {
-    box(gas, x, 1.1, -8, 0.9, 2.0, 0.8, mat(0x8d2924));
-    box(gas, x, 1.7, -8.42, 0.6, 0.45, 0.04, materials.glass);
-  }
-
-  addSign(gas, 'GAS', 0, 3.2, 4.7, 4.5, 0.8);
-  addCollider(43, -25, 13.5, 9.5);
-
-  // Streetlights
-  for (let z = 20; z > -125; z -= 22) {
-    for (const x of [-10, 10]) {
-      cylinder(scene, x, 3.2, z, 0.09, 0.13, 6.4, materials.metal);
-      box(scene, x + 0.8, 6.3, z, 1.6, 0.12, 0.12, materials.metal);
-
-      addPointLight(scene, x + 1.45, 5.8, z, 0xd9a66d, 1.8, 15);
-    }
-  }
-
-  // Trees
-  for (const [x, z, scale] of [
-    [-12, -15, 1.2], [12, -15, 1.1],
-    [-12, -58, 1.3], [12, -58, 1.2],
-    [-33, -50, 1.4], [33, -50, 1.3],
-    [-34, -80, 1.6], [34, -80, 1.5],
-    [-62, -65, 1.8], [63, -80, 1.7]
-  ]) {
-    cylinder(scene, x, 2 * scale, z, 0.25 * scale, 0.38 * scale, 4 * scale, mat(0x40352d));
-
-    const leaves = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(1.6 * scale, 1),
-      materials.leaves
-    );
-
-    leaves.position.set(x, 4.5 * scale, z);
-    scene.add(leaves);
-  }
-
-  // More clues around town
-  addInteraction(-20, 1.5, -48, 3.0, 'Examine the town hall [E]', () => {
-    showMessage('The town hall doors are locked. A notice is pinned to the wall.');
-    addClue(
-      'Town hall notice',
-      'A notice says the town council meeting has been postponed indefinitely. It is dated twenty years ago.'
-    );
+  makeBuilding({
+    x: 20,
+    z: -55,
+    width: 13,
+    depth: 10,
+    height: 5,
+    style: 'wood',
+    name: 'Mercantile',
+    sign: 'ASHFORD MERCANTILE',
+    doorX: 0,
+    doorWidth: 1.8
   });
 
-  function makeRecordsOffice() {
-  const group = new THREE.Group();
-  group.position.set(-20, 0, -12);
-  scene.add(group);
+  addInteraction(
+    'Mercantile door',
+    20,
+    1.5,
+    -49.8,
+    4,
+    () => {
+      showMessage(
+        'The mercantile is locked. A faded notice reads: “CLOSED UNTIL FURTHER NOTICE.”'
+      );
+    },
+    'Examine door'
+  );
 
-  const wall = materials.plaster;
+  // ------------------------------------------------
+  // PHARMACY
+  // ------------------------------------------------
 
-  // Main walls, with an entrance in the front.
-  box(group, 0, 2.6, -5, 13, 5.2, 0.3, wall);
-  box(group, -6.5, 2.6, 0, 0.3, 5.2, 10, wall);
-  box(group, 6.5, 2.6, 0, 0.3, 5.2, 10, wall);
-
-  box(group, -4.25, 2.6, 5, 4.5, 5.2, 0.3, wall);
-  box(group, 4.25, 2.6, 5, 4.5, 5.2, 0.3, wall);
-
-  // Roof and floor.
-  box(group, 0, 5.3, 0, 13.5, 0.3, 10.5, materials.roof);
-  box(group, 0, 0.05, 0, 13, 0.15, 10, materials.pavement);
-
-  // Door frame.
-  box(group, -2, 1.4, 5.15, 0.15, 2.8, 0.2, materials.trim);
-  box(group, 2, 1.4, 5.15, 0.15, 2.8, 0.2, materials.trim);
-
-  const doorPivot = new THREE.Group();
-  doorPivot.position.set(-1.9, 0, 5.2);
-  group.add(doorPivot);
-
-  box(doorPivot, 0.95, 1.35, 0, 1.9, 2.7, 0.16, materials.wood);
-  box(doorPivot, 0.95, 1.85, 0.1, 1.1, 0.8, 0.04, materials.glass);
-
-  let doorOpen = false;
-
-  addInteraction(-20, 1.5, -5.5, 3.2, 'Open records office [E]', () => {
-    doorOpen = !doorOpen;
-    doorPivot.rotation.y = doorOpen ? -Math.PI / 2 : 0;
-
-    showMessage(
-      doorOpen
-        ? 'The records office door opens. The room smells of dust and old paper.'
-        : 'You close the records office door.'
-    );
+  makeBuilding({
+    x: 20,
+    z: -12,
+    width: 12,
+    depth: 9,
+    height: 5,
+    style: 'brick',
+    name: 'Ashford Pharmacy',
+    sign: 'PHARMACY',
+    doorX: 0,
+    doorWidth: 1.8
   });
 
-  // Interior furniture.
-  box(group, -3.5, 1.1, -1.5, 3.5, 1.8, 0.9, materials.wood);
-  box(group, 2.7, 1.1, -1.5, 3.2, 1.8, 0.9, materials.wood);
+  addInteraction(
+    'Pharmacy door',
+    20,
+    1.5,
+    -7.3,
+    4,
+    () => {
+      showMessage(
+        'The pharmacy is dark. A handwritten sign says: “WE HAVE NO RECORD OF THIS BUSINESS.”'
+      );
+    },
+    'Examine door'
+  );
 
-  // Filing cabinets.
-  for (let i = 0; i < 4; i++) {
+  // ------------------------------------------------
+  // HARDWARE STORE
+  // ------------------------------------------------
+
+  makeBuilding({
+    x: 45,
+    z: -55,
+    width: 12,
+    depth: 10,
+    height: 5,
+    style: 'wood',
+    name: 'Hardware Store',
+    sign: 'HARDWARE',
+    doorX: 0,
+    doorWidth: 1.8
+  });
+
+  addInteraction(
+    'Hardware store door',
+    45,
+    1.5,
+    -49.8,
+    4,
+    () => {
+      showMessage(
+        'The hardware store has been boarded up from the inside.'
+      );
+    },
+    'Examine door'
+  );
+
+  // ------------------------------------------------
+  // CHURCH
+  // ------------------------------------------------
+
+  const church = makeBuilding({
+    x: -45,
+    z: -90,
+    width: 16,
+    depth: 20,
+    height: 8,
+    style: 'wood',
+    name: 'Ashford Church',
+    sign: 'ST. AGNES',
+    doorX: 0,
+    doorWidth: 2.2,
+    windows: true
+  });
+
+  // Steeple base.
+  box(
+    church,
+    0, 9.1, -6,
+    3, 2.5, 3,
+    materials.darkWood
+  );
+
+  const steeple = new THREE.Mesh(
+    new THREE.ConeGeometry(2.4, 5.5, 4),
+    materials.roof
+  );
+
+  steeple.position.set(0, 13, -6);
+  steeple.castShadow = true;
+  church.add(steeple);
+
+  // ------------------------------------------------
+  // CEMETERY
+  // ------------------------------------------------
+
+  for (let i = 0; i < 12; i++) {
+    const x = -54 + (i % 4) * 4.0;
+    const z = -104 + Math.floor(i / 4) * 4.5;
+
     box(
-      group,
-      -4.5 + i * 2.2,
-      1.2,
-      -4.1,
-      1.8,
-      2.2,
-      0.7,
+      scene,
+      x, 0.65, z,
+      0.9, 1.3, 0.22,
+      materials.paperDark
+    );
+
+    box(
+      scene,
+      x, 1.35, z,
+      1.25, 0.18, 0.22,
+      materials.paperDark
+    );
+  }
+
+  addInteraction(
+    'Old grave',
+    -50,
+    1.1,
+    -108.5,
+    4,
+    () => {
+      if (!storyFlags.foundGrave) {
+        storyFlags.foundGrave = true;
+
+        addClue(
+          'The unmarked grave',
+          'One grave has no name. Its date is tomorrow, and the earth around it looks freshly disturbed.'
+        );
+
+        showMessage(
+          'The stone has no name.\n\nOnly a date.\n\nTomorrow.\n\nThe soil around the grave is dark and freshly turned.',
+          8500
+        );
+      } else {
+        showMessage('The grave remains unmarked.');
+      }
+    },
+    'Examine grave'
+  );
+
+  addInteraction(
+    'Church entrance',
+    -45,
+    1.5,
+    -79.8,
+    4,
+    () => {
+      if (!storyFlags.visitedChurch) {
+        storyFlags.visitedChurch = true;
+
+        addClue(
+          'The church',
+          'The church noticeboard lists a service for tomorrow. Every name in the congregation has been crossed out.'
+        );
+
+        showMessage(
+          'The church is empty.\n\nA noticeboard lists tomorrow’s service.\n\nEvery name in the congregation has been crossed out.',
+          8000
+        );
+      } else {
+        showMessage('The church is silent.');
+      }
+    },
+    'Examine church'
+  );
+
+  // ------------------------------------------------
+  // ASHFORD MOTEL
+  // ------------------------------------------------
+
+  const motel = makeBuilding({
+    x: 43,
+    z: -95,
+    width: 18,
+    depth: 13,
+    height: 5,
+    style: 'brick',
+    name: 'Ashford Motel',
+    sign: 'ASHFORD MOTEL',
+    doorX: 0,
+    doorWidth: 2
+  });
+
+  // Five motel room doors, numbered 5 to 9.
+  // Their world X positions are 36, 39.4, 42.8, 46.2 and 49.6.
+  const roomDoorPositions = [];
+
+  for (let i = 0; i < 5; i++) {
+    const localX = -7 + i * 3.4;
+    const roomNumber = i + 5;
+
+    roomDoorPositions.push({
+      number: roomNumber,
+      x: 43 + localX,
+      z: -95 + 1.5
+    });
+
+    box(
+      motel,
+      localX,
+      1.5,
+      1.5,
+      2.5,
+      2.8,
+      0.16,
+      materials.darkWood
+    );
+
+    addSign(
+      motel,
+      String(roomNumber),
+      localX,
+      2.65,
+      1.62,
+      0.65,
+      0.4,
+      {
+        background: '#b9a17b',
+        color: '#30271f',
+        fontSize: 100
+      }
+    );
+  }
+
+  // Motel office.
+  addInteraction(
+    'Motel office',
+    43,
+    1.5,
+    -88.2,
+    4,
+    () => {
+      showMessage(
+        'The motel office is empty. A bell sits on the counter, but there is no one to answer it.'
+      );
+    },
+    'Examine office'
+  );
+
+  // Room 9 is the fifth door, at x = 49.6.
+  // Its interaction is placed directly in front of that door.
+  const roomNineDoor = roomDoorPositions.find(
+    room => room.number === 9
+  );
+
+  addInteraction(
+    'Room 9',
+    roomNineDoor.x,
+    1.5,
+    roomNineDoor.z + 0.6,
+    5,
+    () => {
+      if (!roomNineUnlocked) {
+        const hasKey = inventory.some(
+          item => item.name === 'Brass room key'
+        );
+
+        if (hasKey) {
+          roomNineUnlocked = true;
+          storyFlags.openedRoomNine = true;
+
+          showMessage(
+            'The brass key turns.\n\nThe door opens.'
+          );
+
+          buildRoomNine();
+          updateObjective('Explore Room 9.');
+        } else {
+          showMessage(
+            'The door is locked. A small brass number 9 is fixed beside the handle.'
+          );
+        }
+      } else {
+        showMessage(
+          'The door to Room 9 is already unlocked.'
+        );
+      }
+    },
+    'Open Room 9'
+  );
+
+  // ------------------------------------------------
+  // GAS STATION
+  // ------------------------------------------------
+
+  makeBuilding({
+    x: 43,
+    z: -25,
+    width: 14,
+    depth: 11,
+    height: 5,
+    style: 'brick',
+    name: 'Gas Station',
+    sign: 'ASHFORD FUEL',
+    doorX: 0,
+    doorWidth: 1.8
+  });
+
+  // Fuel pumps.
+  for (const x of [38, 43, 48]) {
+    box(
+      scene,
+      x, 1.3, -17.2,
+      1.2, 2.6, 1.2,
+      materials.red
+    );
+
+    box(
+      scene,
+      x, 2.55, -17.2,
+      0.9, 0.5, 0.9,
+      materials.white
+    );
+
+    cylinder(
+      scene,
+      x + 0.7, 1.2, -17.2,
+      0.08, 0.08, 1.4,
+      materials.black
+    );
+  }
+
+  addInteraction(
+    'Gas station pump',
+    43,
+    1.5,
+    -17.2,
+    4,
+    () => {
+      showMessage(
+        'The pump display is blank. There is no electricity, but the screen briefly flickers with the number 9.'
+      );
+    },
+    'Examine pump'
+  );
+
+  // ------------------------------------------------
+  // TOWN HALL
+  // ------------------------------------------------
+
+  makeBuilding({
+    x: -45,
+    z: -48,
+    width: 17,
+    depth: 12,
+    height: 6,
+    style: 'brick',
+    name: 'Town Hall',
+    sign: 'ASHFORD TOWN HALL',
+    doorX: 0,
+    doorWidth: 2
+  });
+
+  addInteraction(
+    'Town hall notice',
+    -45,
+    1.5,
+    -41.8,
+    4,
+    () => {
+      if (!storyFlags.readTownNotice) {
+        storyFlags.readTownNotice = true;
+
+        addClue(
+          'Town hall notice',
+          'A notice says the town council has been dissolved. The date is tomorrow.'
+        );
+
+        showMessage(
+          'A notice has been pinned to the door.\n\n“By order of the county, the Ashford Town Council is hereby dissolved.”\n\nThe date is tomorrow.',
+          8500
+        );
+      } else {
+        showMessage(
+          'The notice is still pinned to the door.'
+        );
+      }
+    },
+    'Read notice'
+  );
+
+  // ------------------------------------------------
+  // STREET LIGHTS
+  // ------------------------------------------------
+
+  for (const [x, z] of [
+    [-10, -28],
+    [10, -28],
+    [-10, -55],
+    [10, -55],
+    [-10, -82],
+    [10, -82],
+    [30, -42],
+    [30, -72],
+    [-35, -35],
+    [-35, -65]
+  ]) {
+    cylinder(
+      scene,
+      x, 3.2, z,
+      0.09, 0.12, 6.4,
       materials.metal
     );
+
+    box(
+      scene,
+      x, 6.3, z,
+      1.2, 0.12, 0.12,
+      materials.metal
+    );
+
+    addPointLight(
+      scene,
+      0xffc887,
+      0.8,
+      13,
+      x,
+      6.0,
+      z
+    );
   }
 
-  // Desk.
-  box(group, 0, 0.9, 2.0, 3.8, 0.15, 1.6, materials.wood);
-  box(group, -1.5, 0.45, 2.0, 0.15, 0.9, 1.4, materials.wood);
-  box(group, 1.5, 0.45, 2.0, 0.15, 0.9, 1.4, materials.wood);
+  // ------------------------------------------------
+  // PARKED CARS
+  // ------------------------------------------------
 
-  addPointLight(group, 0, 4.4, 0, 0xd39a61, 1.5, 12);
+  for (const [x, z, color] of [
+    [-7, -44, 0x4c5052],
+    [8, -72, 0x555047],
+    [31, -30, 0x3f484c],
+    [-34, -90, 0x55413b]
+  ]) {
+    const car = new THREE.Group();
+    car.position.set(x, 0, z);
+    scene.add(car);
 
-  // Collision walls.
-  addCollider(-20, -17, 13, 0.55);
-  addCollider(-26.5, -12, 0.55, 10);
-  addCollider(-13.5, -12, 0.55, 10);
-  addCollider(-24.25, -7, 4.5, 0.55);
-  addCollider(-15.75, -7, 4.5, 0.55);
+    const bodyMaterial = mat(color);
 
-  // File on the desk.
-  addInteraction(-20, 1.2, -10, 2.2, 'Examine the file [E]', () => {
-    showMessage(
-      'The file is labelled with your name. Inside is a photograph of a house you recognise, although you cannot remember why.'
+    box(
+      car,
+      0, 0.8, 0,
+      2.4, 0.8, 4.6,
+      bodyMaterial
     );
 
-    addClue(
-      'The records office file',
-      'A file bearing your name contains a photograph of a house. The document is dated twenty years ago.'
+    box(
+      car,
+      0, 1.4, -0.2,
+      1.9, 0.7, 2.2,
+      materials.glass
     );
 
-    setObjective('Look through the filing cabinets for more information.');
-  });
-
-  // A key hidden in a drawer.
-  addInteraction(-16.5, 1.2, -16.1, 2.0, 'Search the filing cabinet [E]', () => {
-    if (!inventory.some(item => item.name === 'Brass key')) {
-      addItem(
-        'Brass key',
-        'A small brass key found inside an old filing cabinet. It has the number 9 engraved on it.'
-      );
-
-      addClue(
-        'The number nine',
-        'The brass key is engraved with the number 9. It may belong to a motel room.'
-      );
-
-      setObjective('Find out what the key to room 9 opens.');
-    } else {
-      showMessage('The filing cabinet is empty.');
-    }
-  });
-
-  return group;
-}
-    if (!gameState.hasReadLedger) {
-      showMessage('The records office is locked. You should explore the diner first.');
-      return;
+    for (const wheelX of [-1.2, 1.2]) {
+      for (const wheelZ of [-1.5, 1.5]) {
+        cylinder(
+          car,
+          wheelX,
+          0.45,
+          wheelZ,
+          0.42,
+          0.42,
+          0.2,
+          materials.black,
+          16
+        );
+      }
     }
 
-    showMessage('Through the window, you see shelves of files. One drawer is slightly open.');
-    addClue(
-      'County records',
-      'A file visible through the window bears your surname. The date on it is twenty years old.'
+    addCollider(x, z, 1.5, 2.5);
+  }
+
+  // ------------------------------------------------
+  // TREES AND VEGETATION
+  // ------------------------------------------------
+
+  for (let i = 0; i < 45; i++) {
+    const angle = i * 2.399;
+    const radius = 54 + (i % 5) * 4;
+
+    const x = Math.cos(angle) * radius;
+    const z = -55 + Math.sin(angle) * radius;
+
+    cylinder(
+      scene,
+      x,
+      2.2,
+      z,
+      0.3,
+      0.42,
+      4.4,
+      materials.darkWood,
+      7
     );
 
-    setObjective('Find out why your name appears in the town records.');
-  });
-
-  addInteraction(20, 1.5, -55, 3.0, 'Examine the mercantile [E]', () => {
-    showMessage('The shop is dark. A handwritten sign says: CLOSED UNTIL FURTHER NOTICE.');
-    addClue(
-      'Mercantile sign',
-      'The shop has been closed for years, but its window display looks freshly arranged.'
+    const foliage = new THREE.Mesh(
+      new THREE.ConeGeometry(2.8, 6.5, 7),
+      materials.green
     );
-  });
+
+    foliage.position.set(x, 6.5, z);
+    foliage.castShadow = true;
+    scene.add(foliage);
+  }
 }
 
-// --------------------------------------------------
-// COLLISION SYSTEM
-// --------------------------------------------------
+// ============================================================
+// ROOM 9 — THE MOTEL ROOM
+// ============================================================
+
+function buildRoomNine() {
+  if (roomNineBuilt) {
+    enterRoomNine();
+    return;
+  }
+
+  roomNineBuilt = true;
+
+  const room = new THREE.Group();
+
+  // The room occupies the space behind the fifth motel door.
+  room.position.set(49.6, 0, -97.2);
+  scene.add(room);
+
+  const roomWidth = 3.2;
+  const roomDepth = 6.4;
+  const roomHeight = 3.7;
+
+  const wallpaper = mat(0x74695d);
+  const fadedWallpaper = mat(0x8b7968);
+  const carpet = mat(0x463d39);
+  const furniture = mat(0x392a24);
+  const mattress = mat(0x77716a);
+  const blanket = mat(0x553d3a);
+
+  // Floor and ceiling.
+  box(
+    room,
+    0, 0.08, 0,
+    roomWidth, 0.16, roomDepth,
+    carpet
+  );
+
+  box(
+    room,
+    0, roomHeight, 0,
+    roomWidth, 0.16, roomDepth,
+    materials.ceiling
+  );
+
+  // Side walls.
+  box(
+    room,
+    -roomWidth / 2, roomHeight / 2, 0,
+    0.16, roomHeight, roomDepth,
+    wallpaper
+  );
+
+  box(
+    room,
+    roomWidth / 2, roomHeight / 2, 0,
+    0.16, roomHeight, roomDepth,
+    wallpaper
+  );
+
+  // Back wall.
+  box(
+    room,
+    0, roomHeight / 2, -roomDepth / 2,
+    roomWidth, roomHeight, 0.16,
+    fadedWallpaper
+  );
+
+  // Decorative wallpaper strips.
+  for (const y of [0.8, 1.5, 2.2, 2.9]) {
+    box(
+      room,
+      0, y, -roomDepth / 2 + 0.1,
+      roomWidth - 0.2, 0.035, 0.025,
+      materials.darkWood,
+      false
+    );
+  }
+
+  // ----------------------------------------------------------
+  // BED
+  // ----------------------------------------------------------
+
+  box(
+    room,
+    -0.65, 0.45, -1.4,
+    1.8, 0.55, 3.1,
+    furniture
+  );
+
+  box(
+    room,
+    -0.65, 0.85, -1.4,
+    1.75, 0.3, 3.0,
+    mattress
+  );
+
+  box(
+    room,
+    -0.65, 1.04, -2.45,
+    1.65, 0.12, 0.65,
+    materials.paper
+  );
+
+  box(
+    room,
+    -0.65, 1.03, -0.75,
+    1.75, 0.12, 1.6,
+    blanket
+  );
+
+  box(
+    room,
+    -0.65, 1.12, -0.95,
+    1.7, 0.05, 0.08,
+    materials.red
+  );
+
+  // Bedside table.
+  box(
+    room,
+    1.05, 0.65, -2.35,
+    0.8, 1.2, 0.8,
+    furniture
+  );
+
+  box(
+    room,
+    1.05, 1.28, -2.35,
+    0.9, 0.12, 0.9,
+    materials.darkWood
+  );
+
+  // Bedside lamp.
+  cylinder(
+    room,
+    1.05, 1.55, -2.35,
+    0.2, 0.28, 0.45,
+    materials.yellow
+  );
+
+  addPointLight(
+    room,
+    0xffc17c,
+    0.65,
+    5,
+    1.05,
+    1.8,
+    -2.35
+  );
+
+  // ----------------------------------------------------------
+  // WARDROBE
+  // ----------------------------------------------------------
+
+  box(
+    room,
+    1.15, 1.55, 0.1,
+    0.85, 3.0, 1.0,
+    furniture
+  );
+
+  box(
+    room,
+    0.68, 1.55, 0.1,
+    0.05, 2.85, 0.9,
+    materials.darkWood
+  );
+
+  box(
+    room,
+    1.15, 1.55, 0.1,
+    0.05, 2.85, 0.9,
+    materials.darkWood
+  );
+
+  cylinder(
+    room,
+    0.85, 1.5, 0.65,
+    0.055, 0.055, 0.08,
+    materials.yellow,
+    8
+  );
+
+  // ----------------------------------------------------------
+  // WRITING DESK
+  // ----------------------------------------------------------
+
+  box(
+    room,
+    -0.65, 1.0, 1.7,
+    1.7, 0.15, 0.8,
+    materials.darkWood
+  );
+
+  for (const x of [-1.35, 0.05]) {
+    for (const z of [1.4, 2.0]) {
+      box(
+        room,
+        x, 0.5, z,
+        0.1, 1.0, 0.1,
+        furniture
+      );
+    }
+  }
+
+  // Old typewriter.
+  box(
+    room,
+    -0.65, 1.2, 1.65,
+    0.8, 0.25, 0.5,
+    materials.metal
+  );
+
+  box(
+    room,
+    -0.65, 1.36, 1.42,
+    0.7, 0.15, 0.1,
+    materials.black
+  );
+
+  // Loose papers.
+  box(
+    room,
+    -0.65, 1.12, 2.0,
+    0.65, 0.025, 0.35,
+    materials.paper
+  );
+
+  // ----------------------------------------------------------
+  // WINDOW
+  // ----------------------------------------------------------
+
+  box(
+    room,
+    0, 2.0, -3.08,
+    1.5, 1.5, 0.12,
+    materials.darkWood
+  );
+
+  box(
+    room,
+    0, 2.0, -3.0,
+    1.25, 1.25, 0.06,
+    materials.glass
+  );
+
+  box(
+    room,
+    0, 2.0, -2.95,
+    0.06, 1.25, 0.06,
+    materials.darkWood
+  );
+
+  box(
+    room,
+    0, 2.0, -2.95,
+    1.25, 0.06, 0.06,
+    materials.darkWood
+  );
+
+  // ----------------------------------------------------------
+  // MIRROR
+  // ----------------------------------------------------------
+
+  box(
+    room,
+    1.45, 2.1, 1.4,
+    0.08, 1.5, 0.85,
+    materials.darkWood
+  );
+
+  box(
+    room,
+    1.39, 2.1, 1.4,
+    0.04, 1.3, 0.65,
+    materials.glass
+  );
+
+  // ----------------------------------------------------------
+  // CEILING LIGHT
+  // ----------------------------------------------------------
+
+  cylinder(
+    room,
+    0, 3.55, 0,
+    0.35, 0.35, 0.12,
+    materials.yellow
+  );
+
+  addPointLight(
+    room,
+    0xffd09a,
+    0.5,
+    7,
+    0,
+    3.2,
+    0
+  );
+
+  // ----------------------------------------------------------
+  // PHOTOGRAPH ON THE BEDSIDE TABLE
+  // ----------------------------------------------------------
+
+  const photograph = box(
+    room,
+    1.05, 1.38, -2.35,
+    0.48, 0.035, 0.34,
+    materials.paper
+  );
+
+  photograph.rotation.x = -0.08;
+
+  addSign(
+    room,
+    'ASHFORD',
+    1.05,
+    1.405,
+    -2.35,
+    0.4,
+    0.23,
+    {
+      background: '#a99b7d',
+      color: '#30271f',
+      fontSize: 50
+    }
+  );
+
+  // ----------------------------------------------------------
+  // ROOM 9 NOTE
+  // ----------------------------------------------------------
+
+  addInteraction(
+    'Room 9 note',
+    49.0,
+    1.3,
+    -95.5,
+    3.2,
+    () => {
+      if (!storyFlags.readRoomNote) {
+        storyFlags.readRoomNote = true;
+
+        addClue(
+          'The note in Room 9',
+          'The note reads: “You came back. You always come back. This time, try to remember what happened before the photograph.”'
+        );
+
+        showMessage(
+          'A folded piece of paper lies on the desk.\n\nThe handwriting is unmistakably familiar.\n\n“You came back.\n\nYou always come back.\n\nThis time, try to remember what happened before the photograph.”',
+          10000
+        );
+
+        updateObjective('Examine the photograph beside the bed.');
+      } else {
+        showMessage(
+          'The note is still on the desk. The words seem different each time you read them.'
+        );
+      }
+    },
+    'Read note'
+  );
+
+  // ----------------------------------------------------------
+  // PHOTOGRAPH CLUE
+  // ----------------------------------------------------------
+
+  addInteraction(
+    'Room 9 photograph',
+    50.6,
+    1.5,
+    -99.5,
+    3.2,
+    () => {
+      if (!storyFlags.examinedRoomPhoto) {
+        storyFlags.examinedRoomPhoto = true;
+
+        addClue(
+          'The photograph in Room 9',
+          'The photograph shows the protagonist outside the Ashford diner. This time, another figure is standing beside them. Their face has been scratched away.'
+        );
+
+        showMessage(
+          'You pick up the photograph.\n\nIt shows you outside the diner again.\n\nBut this photograph is older.\n\nSomeone is standing beside you.\n\nTheir face has been scratched away.\n\nOn the back, in faded ink, are the words:\n\n“WE PROMISED NOT TO FORGET.”',
+          10500
+        );
+
+        updateObjective('Look around Room 9 for anything else.');
+      } else {
+        showMessage(
+          'The photograph shows two people. You recognise yourself. The other person remains a blur.'
+        );
+      }
+    },
+    'Examine photograph'
+  );
+
+  // ----------------------------------------------------------
+  // TELEPHONE MESSAGE
+  // ----------------------------------------------------------
+
+  const roomPhone = new THREE.Group();
+  roomPhone.position.set(-1.1, 0, 2.25);
+  room.add(roomPhone);
+
+  box(
+    roomPhone,
+    0, 1.25, 0,
+    0.55, 0.3, 0.65,
+    materials.black
+  );
+
+  box(
+    roomPhone,
+    0, 1.48, 0,
+    0.55, 0.08, 0.65,
+    materials.metal
+  );
+
+  cylinder(
+    roomPhone,
+    0, 1.65, 0,
+    0.22, 0.22, 0.12,
+    materials.red
+  );
+
+  addInteraction(
+    'Room 9 telephone',
+    48.5,
+    1.6,
+    -95.0,
+    3.2,
+    () => {
+      if (!storyFlags.heardTelephone) {
+        storyFlags.heardTelephone = true;
+
+        addClue(
+          'The telephone in Room 9',
+          'A voice on the telephone says: “You were supposed to forget. Why did you come back?”'
+        );
+
+        showMessage(
+          'The telephone rings.\n\nYou lift the receiver.\n\nA voice speaks quietly:\n\n“You were supposed to forget.”\n\nA pause.\n\n“Why did you come back?”\n\nThe line disconnects.',
+          9500
+        );
+      } else {
+        showMessage(
+          'There is no dial tone. You hear a faint breathing sound before the line disconnects.'
+        );
+      }
+    },
+    'Answer telephone'
+  );
+
+  // Room walls and furniture collision.
+  addCollider(49.6 - 1.65, -97.2, 0.12, 3.2);
+  addCollider(49.6 + 1.65, -97.2, 0.12, 3.2);
+  addCollider(49.6, -100.4, 1.6, 0.12);
+
+  addCollider(49.6 - 0.65, -98.6, 0.95, 0.8);
+  addCollider(49.6 + 1.15, -97.1, 0.45, 0.55);
+
+  enterRoomNine();
+}
+
+
+// ============================================================
+// ENTER AND LEAVE ROOM 9
+// ============================================================
+
+function enterRoomNine() {
+  if (!roomNineUnlocked || !camera) return;
+
+  insideRoomNine = true;
+
+  camera.position.set(49.6, 1.7, -95.2);
+
+  // Face the doorway.
+  playerRotation = Math.PI;
+  playerPitch = 0;
+
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = playerRotation;
+  camera.rotation.x = playerPitch;
+
+  currentChapter = 'The Missing Names';
+  chapterBox.textContent = `CHAPTER 2 — ${currentChapter}`;
+
+  updateObjective('Explore Room 9 and discover who was here before you.');
+
+  showMessage(
+    'ROOM 9\n\nThe door closes behind you.\n\nThe room smells of dust and something faintly familiar.',
+    7000
+  );
+}
+
+
+function leaveRoomNine() {
+  if (!insideRoomNine || !camera) return;
+
+  insideRoomNine = false;
+
+  camera.position.set(49.6, 1.7, -91.5);
+
+  playerRotation = 0;
+  playerPitch = 0;
+
+  camera.rotation.order = 'YXZ';
+  camera.rotation.y = playerRotation;
+  camera.rotation.x = playerPitch;
+
+  showMessage(
+    'You step back into the motel courtyard. The door to Room 9 remains unlocked.'
+  );
+}
+
+// ============================================================
+// COLLISION DETECTION
+// ============================================================
 
 function collidesAt(x, z) {
-  for (const wall of colliders) {
-    if (!wall.active) continue;
+  for (const collider of colliders) {
+    const closestX = THREE.MathUtils.clamp(
+      x,
+      collider.minX,
+      collider.maxX
+    );
 
-    const closestX = Math.max(wall.minX, Math.min(x, wall.maxX));
-    const closestZ = Math.max(wall.minZ, Math.min(z, wall.maxZ));
+    const closestZ = THREE.MathUtils.clamp(
+      z,
+      collider.minZ,
+      collider.maxZ
+    );
 
     const dx = x - closestX;
     const dz = z - closestZ;
 
-    if (dx * dx + dz * dz < playerRadius * playerRadius) {
+    if (
+      dx * dx + dz * dz <
+      playerRadius * playerRadius
+    ) {
       return true;
     }
   }
@@ -1126,76 +2852,311 @@ function collidesAt(x, z) {
   return false;
 }
 
-function movePlayer(dx, dz) {
-  const nextX = camera.position.x + dx;
+
+function movePlayer(delta) {
+  if (!camera || journalOpen || inventoryOpen) return;
+
+  if (messageOpen) {
+    // Messages do not stop movement.
+  }
+
+  let forward = 0;
+  let sideways = 0;
+
+  if (keys.KeyW || keys.ArrowUp) forward += 1;
+  if (keys.KeyS || keys.ArrowDown) forward -= 1;
+  if (keys.KeyA || keys.ArrowLeft) sideways -= 1;
+  if (keys.KeyD || keys.ArrowRight) sideways += 1;
+
+  if (forward === 0 && sideways === 0) return;
+
+  const length = Math.sqrt(
+    forward * forward + sideways * sideways
+  );
+
+  forward /= length;
+  sideways /= length;
+
+  const speed = movementSpeed * delta;
+
+  const directionX = -Math.sin(playerRotation);
+  const directionZ = -Math.cos(playerRotation);
+
+  const rightX = Math.cos(playerRotation);
+  const rightZ = -Math.sin(playerRotation);
+
+  const moveX =
+    directionX * forward * speed +
+    rightX * sideways * speed;
+
+  const moveZ =
+    directionZ * forward * speed +
+    rightZ * sideways * speed;
+
+  // Separate axis checks allow the player to slide along walls.
+  const nextX = camera.position.x + moveX;
 
   if (!collidesAt(nextX, camera.position.z)) {
     camera.position.x = nextX;
   }
 
-  const nextZ = camera.position.z + dz;
+  const nextZ = camera.position.z + moveZ;
 
   if (!collidesAt(camera.position.x, nextZ)) {
     camera.position.z = nextZ;
   }
 }
 
-// --------------------------------------------------
-// CONTROLS
-// --------------------------------------------------
+// ============================================================
+// MOUSE LOOK
+// ============================================================
 
-function setupControls() {
-  renderer.domElement.addEventListener('click', () => {
-    if (!pointerLocked && !journalOpen && !inventoryOpen) {
-      renderer.domElement.requestPointerLock();
+function setupMouseControls() {
+  const world = document.getElementById('game-world');
+
+  if (!world) return;
+
+  world.addEventListener('click', () => {
+    if (
+      gameStarted &&
+      !journalOpen &&
+      !inventoryOpen &&
+      !pointerLocked
+    ) {
+      world.requestPointerLock?.();
     }
   });
 
   document.addEventListener('pointerlockchange', () => {
-    pointerLocked = document.pointerLockElement === renderer.domElement;
+    pointerLocked =
+      document.pointerLockElement === world;
+
+    if (crosshair) {
+      crosshair.style.display =
+        pointerLocked ? 'block' : 'none';
+    }
   });
 
   document.addEventListener('mousemove', event => {
-    if (!pointerLocked) return;
+    if (!pointerLocked || !camera) return;
 
-    playerRotation -= event.movementX * 0.0021;
-    playerPitch -= event.movementY * 0.0021;
+    const sensitivity = 0.002;
 
-    playerPitch = Math.max(
-      -Math.PI / 2.2,
-      Math.min(Math.PI / 2.2, playerPitch)
+    playerRotation -= event.movementX * sensitivity;
+    playerPitch -= event.movementY * sensitivity;
+
+    playerPitch = THREE.MathUtils.clamp(
+      playerPitch,
+      -1.35,
+      1.35
     );
 
+    camera.rotation.order = 'YXZ';
     camera.rotation.y = playerRotation;
     camera.rotation.x = playerPitch;
   });
+}
 
-  window.addEventListener('keydown', event => {
+// ============================================================
+// KEYBOARD INPUT
+// ============================================================
+
+function setupKeyboardControls() {
+  document.addEventListener('keydown', event => {
     keys[event.code] = true;
 
-    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) {
+    if (
+      event.code === 'Space' ||
+      event.code.startsWith('Arrow')
+    ) {
       event.preventDefault();
     }
 
     if (event.repeat) return;
 
-    if (event.code === 'KeyE') interact();
-    if (event.code === 'KeyJ') toggleJournal();
-    if (event.code === 'KeyI') toggleInventory();
+    switch (event.code) {
+      case 'KeyE':
+        if (gameStarted && !journalOpen && !inventoryOpen) {
+          interact();
+        }
+        break;
+
+      case 'KeyJ':
+        if (gameStarted) {
+          toggleJournal();
+        }
+        break;
+
+      case 'KeyI':
+        if (gameStarted) {
+          toggleInventory();
+        }
+        break;
+
+      case 'KeyF':
+        if (gameStarted) {
+          toggleFlashlight();
+        }
+        break;
+
+      case 'Escape':
+        break;
+    }
   });
 
-  window.addEventListener('keyup', event => {
+  document.addEventListener('keyup', event => {
     keys[event.code] = false;
   });
 
   window.addEventListener('blur', () => {
-    for (const key in keys) keys[key] = false;
+    for (const key of Object.keys(keys)) {
+      keys[key] = false;
+    }
   });
 }
 
-// --------------------------------------------------
-// ANIMATION
-// --------------------------------------------------
+// ============================================================
+// FLASHLIGHT
+// ============================================================
+
+function createFlashlight() {
+  flashlight = new THREE.SpotLight(
+    0xffe2bd,
+    4.0,
+    28,
+    Math.PI / 7,
+    0.45,
+    1.2
+  );
+
+  flashlight.position.set(0, -0.1, 0);
+
+  const target = new THREE.Object3D();
+  target.position.set(0, 0, -1);
+  camera.add(target);
+
+  flashlight.target = target;
+  flashlight.castShadow = true;
+
+  camera.add(flashlight);
+
+  const glow = new THREE.PointLight(
+    0xffd9a8,
+    0.35,
+    5
+  );
+
+  glow.position.set(0, -0.1, -0.4);
+  camera.add(glow);
+
+  flashlight.userData.glow = glow;
+}
+
+
+function toggleFlashlight() {
+  flashlightOn = !flashlightOn;
+
+  if (flashlight) {
+    flashlight.visible = flashlightOn;
+
+    if (flashlight.userData.glow) {
+      flashlight.userData.glow.visible = flashlightOn;
+    }
+  }
+
+  showMessage(
+    flashlightOn
+      ? 'The flashlight clicks on.'
+      : 'The flashlight clicks off.',
+    1800
+  );
+}
+
+// ============================================================
+// INTERACTION PROMPTS
+// ============================================================
+
+function updateInteractionPrompt() {
+  if (!interactionPrompt) return;
+
+  if (!pointerLocked) {
+    interactionPrompt.textContent = '';
+    return;
+  }
+
+  const target = nearestInteraction();
+
+  if (!target) {
+    interactionPrompt.textContent = '';
+    return;
+  }
+
+  interactionPrompt.textContent =
+    `[E] ${target.description}: ${target.name}`;
+}
+
+
+// ============================================================
+// CHAPTER PROGRESSION
+// ============================================================
+
+function updateChapterProgress() {
+  if (!camera || insideRoomNine) return;
+
+  const x = camera.position.x;
+  const z = camera.position.z;
+
+  if (
+    z < -12 &&
+    !storyFlags.enteredTown
+  ) {
+    storyFlags.enteredTown = true;
+
+    currentChapter = 'The Town That Forgot';
+
+    chapterBox.textContent =
+      `CHAPTER 1 — ${currentChapter}`;
+
+    showMessage(
+      'ASHFORD\n\nThe town is quiet. A few lights remain on, but there is nobody on the streets.',
+      7000
+    );
+
+    updateObjective(
+      'Explore Ashford. Find somewhere to begin.'
+    );
+  }
+
+  if (
+    x > -28 &&
+    x < -12 &&
+    z < -25 &&
+    z > -42 &&
+    !storyFlags.enteredDiner
+  ) {
+    storyFlags.enteredDiner = true;
+
+    currentChapter = 'The Town That Forgot';
+
+    updateObjective(
+      'Investigate the diner and find out why your name appears in its ledger.'
+    );
+  }
+
+  if (
+    x > -28 &&
+    x < -12 &&
+    z < -25 &&
+    z > -42 &&
+    !storyFlags.enteredDiner
+  ) {
+    storyFlags.enteredDiner = true;
+  }
+}
+
+// ============================================================
+// ANIMATION LOOP
+// ============================================================
 
 function animate() {
   if (!gameStarted) return;
@@ -1204,143 +3165,209 @@ function animate() {
 
   const delta = Math.min(clock.getDelta(), 0.05);
 
-  if (!journalOpen && !inventoryOpen) {
-    let forward = 0;
-    let sideways = 0;
+  movePlayer(delta);
 
-    if (keys.KeyW || keys.ArrowUp) forward += 1;
-    if (keys.KeyS || keys.ArrowDown) forward -= 1;
-    if (keys.KeyA || keys.ArrowLeft) sideways -= 1;
-    if (keys.KeyD || keys.ArrowRight) sideways += 1;
-
-    const length = Math.hypot(forward, sideways);
-
-    if (length > 0) {
-      forward /= length;
-      sideways /= length;
-
-      const dx =
-        (sideways * Math.cos(playerRotation) -
-        forward * Math.sin(playerRotation)) *
-        movementSpeed * delta;
-
-      const dz =
-        (-forward * Math.cos(playerRotation) -
-        sideways * Math.sin(playerRotation)) *
-        movementSpeed * delta;
-
-      movePlayer(dx, dz);
-    }
-  }
-
-  const nearby = nearestInteraction();
-
-  if (nearby && !journalOpen && !inventoryOpen) {
-    interactionPrompt.textContent = nearby.label;
-    interactionPrompt.style.display = 'block';
-  } else {
-    interactionPrompt.style.display = 'none';
-  }
+  updateInteractionPrompt();
+  updateChapterProgress();
 
   renderer.render(scene, camera);
 }
 
-// --------------------------------------------------
+// ============================================================
+// WINDOW RESIZING
+// ============================================================
+
+function setupResizeHandler() {
+  window.addEventListener('resize', () => {
+    if (!camera || !renderer) return;
+
+    camera.aspect =
+      window.innerWidth / window.innerHeight;
+
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(
+      window.innerWidth,
+      window.innerHeight
+    );
+
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio, 2)
+    );
+  });
+}
+
+// ============================================================
 // START GAME
-// --------------------------------------------------
+// ============================================================
 
 function startGame() {
-  game.innerHTML = '';
+  gameStarted = true;
 
-  Object.assign(game.style, {
-    padding: '0',
-    display: 'block',
-    width: '100%',
-    height: '100vh',
-    overflow: 'hidden',
-    position: 'relative'
-  });
+  // Create the interface.
+  createInterface();
+
+  // ----------------------------------------------------------
+  // SCENE
+  // ----------------------------------------------------------
 
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x090d16);
-  scene.fog = new THREE.FogExp2(0x171d29, 0.0035);
 
-  camera = new THREE.PerspectiveCamera(
-    72,
-    innerWidth / innerHeight,
-    0.1,
-    260
+  scene.background = new THREE.Color(0x11151b);
+
+  scene.fog = new THREE.FogExp2(
+    0x11151b,
+    0.009
   );
 
-  // Begin beside the broken-down car.
-  camera.position.set(-3.5, 1.7, 35);
+  // ----------------------------------------------------------
+  // CAMERA
+  // ----------------------------------------------------------
+
+  camera = new THREE.PerspectiveCamera(
+    75,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    350
+  );
+
+  camera.position.set(
+    -7.5,
+    1.7,
+    33
+  );
+
   camera.rotation.order = 'YXZ';
+
+  camera.rotation.y = playerRotation;
+  camera.rotation.x = playerPitch;
+
+  // ----------------------------------------------------------
+  // RENDERER
+  // ----------------------------------------------------------
 
   renderer = new THREE.WebGLRenderer({
     antialias: true,
     powerPreference: 'high-performance'
   });
 
-  renderer.setSize(innerWidth, innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
-
-  game.appendChild(renderer.domElement);
-
-  // Lighting
-  scene.add(new THREE.HemisphereLight(0x758096, 0x211d20, 0.8));
-
-  const moon = new THREE.DirectionalLight(0x8a9ab8, 0.75);
-  moon.position.set(-35, 65, 25);
-  scene.add(moon);
-
-  // Flashlight
-  const flashlight = new THREE.SpotLight(
-    0xffd9a3,
-    260,
-    52,
-    Math.PI / 5.2,
-    0.42,
-    1.1
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
   );
 
-  const flashlightTarget = new THREE.Object3D();
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio, 2)
+  );
 
-  camera.add(flashlight);
-  camera.add(flashlightTarget);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  flashlight.position.set(0, -0.08, 0);
-  flashlightTarget.position.set(0, 0, -22);
-  flashlight.target = flashlightTarget;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-  scene.add(camera);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
 
-  createInterface();
+  const world = document.getElementById('game-world');
+
+  world.appendChild(renderer.domElement);
+
+  renderer.domElement.style.width = '100%';
+  renderer.domElement.style.height = '100%';
+  renderer.domElement.style.display = 'block';
+
+  // ----------------------------------------------------------
+  // AMBIENT LIGHT
+  // ----------------------------------------------------------
+
+  const ambient = new THREE.HemisphereLight(
+    0x8290a5,
+    0x25201c,
+    0.45
+  );
+
+  scene.add(ambient);
+
+  // ----------------------------------------------------------
+  // MOONLIGHT
+  // ----------------------------------------------------------
+
+  const moonlight = new THREE.DirectionalLight(
+    0x71839b,
+    0.65
+  );
+
+  moonlight.position.set(
+    -35,
+    55,
+    20
+  );
+
+  moonlight.castShadow = true;
+
+  moonlight.shadow.mapSize.width = 2048;
+  moonlight.shadow.mapSize.height = 2048;
+
+  moonlight.shadow.camera.left = -100;
+  moonlight.shadow.camera.right = 100;
+  moonlight.shadow.camera.top = 100;
+  moonlight.shadow.camera.bottom = -100;
+
+  moonlight.shadow.camera.near = 1;
+  moonlight.shadow.camera.far = 180;
+
+  moonlight.shadow.bias = -0.0002;
+
+  scene.add(moonlight);
+
+  // ----------------------------------------------------------
+  // FLASHLIGHT
+  // ----------------------------------------------------------
+
+  createFlashlight();
+
+  // ----------------------------------------------------------
+  // WORLD
+  // ----------------------------------------------------------
+
   buildPrologue();
   buildTown();
-  setupControls();
+
+  // ----------------------------------------------------------
+  // CONTROLS
+  // ----------------------------------------------------------
+
+  setupMouseControls();
+  setupKeyboardControls();
+  setupResizeHandler();
+
+  // ----------------------------------------------------------
+  // CLOCK AND FIRST FRAME
+  // ----------------------------------------------------------
 
   clock = new THREE.Clock();
-  gameStarted = true;
 
-  showMessage(
-    '11:47 PM. The engine has stopped. The road is empty, and your phone has no signal.',
-    6000
+  chapterBox.textContent =
+    `PROLOGUE — ${currentChapter}`;
+
+  updateObjective(
+    'Investigate your car.'
   );
 
-  setObjective('Investigate your car. Press E near the glove compartment.');
+  updateJournal();
+  updateInventory();
 
-  window.addEventListener('resize', () => {
-    if (!camera || !renderer) return;
-
-    camera.aspect = innerWidth / innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight);
-  });
+  showMessage(
+    'THE LAST ROAD\n\nYou are alone. Your car has broken down, and the road behind you has disappeared into the darkness.\n\nSomething is waiting in Ashford.',
+    8000
+  );
 
   animate();
 }
+
+
+// ============================================================
+// INITIAL TITLE SCREEN
+// ============================================================
 
 showTitle();
