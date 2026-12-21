@@ -128,21 +128,6 @@ function showTown() {
     box(5.5, 0.055, z - 9, 0.3, 0.02, 4.5, asphaltPatchMat);
   }
 
-  for (let i = 0; i < windowCount; i++) {
-  // Leave the centre of the diner frontage clear for its entrance.
-  if (style === 'diner' && i === 1) continue;
-
-  const wx = -width / 2 + spacing * (i + 0.65);
-
-  box(wx, windowY, frontZ, winW, floors > 1 ? 1.55 : 1.75, 0.12, darkGlass, group);
-  box(wx, windowY, frontZ + 0.075, winW + 0.16, 0.12, 0.12, trimMat, group);
-  box(wx, windowY, frontZ + 0.075, 0.10, floors > 1 ? 1.7 : 1.9, 0.12, trimMat, group);
-
-  if (i % 3 === 0) {
-    box(wx, windowY, frontZ + 0.14, winW - 0.18, 0.035, 0.035, mat(0x766c5e), group);
-  }
-}
-
   // Town square
   box(21, 0.075, -34, 29, 0.22, 30, concreteMat);
   box(13.5, 0.2, -34, 0.35, 0.18, 30, curbMat);
@@ -253,17 +238,19 @@ function showTown() {
     const spacing = width / (windowCount + 0.35);
 
     for (let i = 0; i < windowCount; i++) {
-      const wx = -width / 2 + spacing * (i + 0.65);
+  // Leave the centre of the diner frontage clear for its entrance.
+  if (style === 'diner' && i === 1) continue;
 
-      box(wx, windowY, frontZ, winW, floors > 1 ? 1.55 : 1.75, 0.12, darkGlass, group);
-      box(wx, windowY, frontZ + 0.075, winW + 0.16, 0.12, 0.12, trimMat, group);
-      box(wx, windowY, frontZ + 0.075, 0.10, floors > 1 ? 1.7 : 1.9, 0.12, trimMat, group);
+  const wx = -width / 2 + spacing * (i + 0.65);
 
-      if (i % 3 === 0) {
-        box(wx, windowY, frontZ + 0.14, winW - 0.18, 0.035, 0.035, mat(0x766c5e), group);
-      }
-    }
+  box(wx, windowY, frontZ, winW, floors > 1 ? 1.55 : 1.75, 0.12, darkGlass, group);
+  box(wx, windowY, frontZ + 0.075, winW + 0.16, 0.12, 0.12, trimMat, group);
+  box(wx, windowY, frontZ + 0.075, 0.10, floors > 1 ? 1.7 : 1.9, 0.12, trimMat, group);
 
+  if (i % 3 === 0) {
+    box(wx, windowY, frontZ + 0.14, winW - 0.18, 0.035, 0.035, mat(0x766c5e), group);
+  }
+}
     // Door and handle
 if (style === 'diner') {
   // Door frame
