@@ -281,98 +281,109 @@ const fountainMaterial = new THREE.MeshStandardMaterial({
 
 addBox(0, 0.35, -25, 3, 0.7, 3, fountainMaterial);
 addBox(0, 0.85, -25, 2.2, 0.3, 2.2, fountainMaterial);
-  
-  // HOUSES
-  function addHouse(x, z) {
-    // Main building
-    addBox(x, 1.8, z, 5, 3.6, 4, houseMaterial);
 
-    // GABLED ROOF
-const roofMaterialDark = new THREE.MeshStandardMaterial({
-  color: 0x292832,
-  roughness: 1,
-  side: THREE.DoubleSide
-});
+  // OLD TOWN DINER
 
-// LEFT ROOF SLOPE
-const leftRoof = new THREE.Mesh(
-  new THREE.BoxGeometry(3.3, 0.25, 4.8),
-  roofMaterialDark
-);
-
-leftRoof.position.set(x - 1.45, 4.45, z);
-leftRoof.rotation.z = 0.48;
-scene.add(leftRoof);
-
-// RIGHT ROOF SLOPE
-const rightRoof = new THREE.Mesh(
-  new THREE.BoxGeometry(3.3, 0.25, 4.8),
-  roofMaterialDark
-);
-
-rightRoof.position.set(x + 1.45, 4.45, z);
-rightRoof.rotation.z = -0.48;
-scene.add(rightRoof);
-    
-    // Front door
-// WOODEN FRONT DOOR
-const doorMaterial = new THREE.MeshStandardMaterial({
-  color: 0x392b2b,
+const dinerWall = new THREE.MeshStandardMaterial({
+  color: 0x79675a,
+  map: wallTexture,
   roughness: 1
 });
 
-const doorPanelMaterial = new THREE.MeshStandardMaterial({
-  color: 0x51403a,
+const dinerRoof = new THREE.MeshStandardMaterial({
+  color: 0x29252a,
   roughness: 1
 });
 
-// Main door
-addBox(x, 1, z + 2.08, 0.95, 2, 0.16, doorMaterial);
-
-// Raised wooden panels
-addBox(x, 1.45, z + 2.17, 0.65, 0.55, 0.04, doorPanelMaterial);
-addBox(x, 0.75, z + 2.17, 0.65, 0.55, 0.04, doorPanelMaterial);
-
-// Door handle
-const handleMaterial = new THREE.MeshStandardMaterial({
-  color: 0xb08b55,
-  metalness: 0.7,
-  roughness: 0.4
+const dinerGlass = new THREE.MeshStandardMaterial({
+  color: 0x8b5940,
+  emissive: 0x69391d,
+  emissiveIntensity: 0.7
 });
 
-addBox(x + 0.32, 1, z + 2.22, 0.07, 0.07, 0.06, handleMaterial);
-    /// WINDOWS
-function addWindow(windowX) {
-  // Dark recessed window
-  addBox(windowX, 2.3, z + 2.08, 1.05, 1.25, 0.12, roofMaterial);
+// Main building
+addBox(-14, 2.5, -20, 13, 5, 9, dinerWall);
 
-  // Glass
-  addBox(windowX, 2.3, z + 2.16, 0.82, 1.02, 0.04, windowMaterial);
+// Roof
+addBox(-14, 5.2, -20, 13.8, 0.35, 9.8, dinerRoof);
 
-  // Wooden frame
-  const frameMaterial = new THREE.MeshStandardMaterial({
-    color: 0x30252a,
-    roughness: 1
-  });
+// Front entrance
+addBox(-14, 1.2, -15.38, 1.5, 2.4, 0.15, dinerRoof);
 
-  addBox(windowX, 2.3, z + 2.2, 0.08, 1.2, 0.08, frameMaterial);
-  addBox(windowX - 0.4, 2.3, z + 2.2, 0.08, 1.2, 0.08, frameMaterial);
-  addBox(windowX + 0.4, 2.3, z + 2.2, 0.08, 1.2, 0.08, frameMaterial);
+// Large front windows
+addBox(-17.5, 2.7, -15.38, 3.5, 2.2, 0.12, dinerGlass);
+addBox(-10.5, 2.7, -15.38, 3.5, 2.2, 0.12, dinerGlass);
 
-  // Horizontal divider
-  addBox(windowX, 2.3, z + 2.22, 0.85, 0.07, 0.08, frameMaterial);
-}
+// Diner sign
+const signMaterial = new THREE.MeshStandardMaterial({
+  color: 0x9c2929,
+  emissive: 0x661111,
+  emissiveIntensity: 0.8
+});
 
-addWindow(x - 1.4);
-addWindow(x + 1.4);
-    
-    // Chimney
-    addBox(x + 1.5, 5.2, z - 0.8, 0.6, 1.5, 0.6, roofMaterial);
-  }
+addBox(-14, 5.8, -15.2, 6, 0.9, 0.25, signMaterial);
 
-  // Houses on both sides of the road
+// Awning
+const awningMaterial = new THREE.MeshStandardMaterial({
+  color: 0xb8a18a,
+  roughness: 1
+});
+
+addBox(-14, 4.2, -15.8, 10, 0.25, 1.1, awningMaterial);
+
+// Side extension
+addBox(-21, 1.7, -20, 1, 3.4, 8, dinerWall);// OLD TOWN DINER
+
+const dinerWall = new THREE.MeshStandardMaterial({
+  color: 0x79675a,
+  map: wallTexture,
+  roughness: 1
+});
+
+const dinerRoof = new THREE.MeshStandardMaterial({
+  color: 0x29252a,
+  roughness: 1
+});
+
+const dinerGlass = new THREE.MeshStandardMaterial({
+  color: 0x8b5940,
+  emissive: 0x69391d,
+  emissiveIntensity: 0.7
+});
+
+// Main building
+addBox(-14, 2.5, -20, 13, 5, 9, dinerWall);
+
+// Roof
+addBox(-14, 5.2, -20, 13.8, 0.35, 9.8, dinerRoof);
+
+// Front entrance
+addBox(-14, 1.2, -15.38, 1.5, 2.4, 0.15, dinerRoof);
+
+// Large front windows
+addBox(-17.5, 2.7, -15.38, 3.5, 2.2, 0.12, dinerGlass);
+addBox(-10.5, 2.7, -15.38, 3.5, 2.2, 0.12, dinerGlass);
+
+// Diner sign
+const signMaterial = new THREE.MeshStandardMaterial({
+  color: 0x9c2929,
+  emissive: 0x661111,
+  emissiveIntensity: 0.8
+});
+
+addBox(-14, 5.8, -15.2, 6, 0.9, 0.25, signMaterial);
+
+// Awning
+const awningMaterial = new THREE.MeshStandardMaterial({
+  color: 0xb8a18a,
+  roughness: 1
+});
+
+addBox(-14, 4.2, -15.8, 10, 0.25, 1.1, awningMaterial);
+
+// Side extension
+addBox(-21, 1.7, -20, 1, 3.4, 8, dinerWall);
   
-
   // STREETLIGHTS
   function addStreetlight(x, z) {
     const poleMaterial = new THREE.MeshStandardMaterial({
