@@ -235,30 +235,30 @@ addBox(4.2, 0.12, -15, 1.4, 0.2, 100, pavementMaterial);
     // Main building
     addBox(x, 1.8, z, 5, 3.6, 4, houseMaterial);
 
-    // PROPER GABLED ROOF
+    // GABLED ROOF
 const roofMaterialDark = new THREE.MeshStandardMaterial({
   color: 0x292832,
   roughness: 1,
   side: THREE.DoubleSide
 });
 
-// Left slope: low at the left edge, high at the centre
+// LEFT ROOF SLOPE
 const leftRoof = new THREE.Mesh(
-  new THREE.BoxGeometry(3.2, 0.25, 4.8),
+  new THREE.BoxGeometry(3.3, 0.25, 4.8),
   roofMaterialDark
 );
 
-leftRoof.position.set(x - 0.8, 4.35, z);
+leftRoof.position.set(x - 1.45, 4.45, z);
 leftRoof.rotation.z = 0.48;
 scene.add(leftRoof);
 
-// Right slope: high at the centre, low at the right edge
+// RIGHT ROOF SLOPE
 const rightRoof = new THREE.Mesh(
-  new THREE.BoxGeometry(3.2, 0.25, 4.8),
+  new THREE.BoxGeometry(3.3, 0.25, 4.8),
   roofMaterialDark
 );
 
-rightRoof.position.set(x + 0.8, 4.35, z);
+rightRoof.position.set(x + 1.45, 4.45, z);
 rightRoof.rotation.z = -0.48;
 scene.add(rightRoof);
     
