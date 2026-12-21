@@ -219,7 +219,21 @@ function showTown() {
     group.rotation.y = facing;
     scene.add(group);
 
-    box(0, height / 2, 0, width, height, depth, wall, group);
+    if (style === 'diner') {
+  // Back wall
+  box(0, height / 2, -depth / 2, width, height, 0.3, wall, group);
+
+  // Side walls
+  box(-width / 2, height / 2, 0, 0.3, height, depth, wall, group);
+  box(width / 2, height / 2, 0, 0.3, height, depth, wall, group);
+
+  // Front wall, leaving a doorway in the middle
+  box(-4.25, height / 2, depth / 2, 6.5, height, 0.3, wall, group);
+  box(4.25, height / 2, depth / 2, 6.5, height, 0.3, wall, group);
+  box(0, height - 0.5, depth / 2, 2, 1, 0.3, wall, group);
+} else {
+  box(0, height / 2, 0, width, height, depth, wall, group);
+}
     box(0, 0.22, depth / 2 + 0.035, width + 0.35, 0.34, 0.16, trimMat, group);
     box(0, height + 0.12, 0, width + 0.65, 0.28, depth + 0.55, roof, group);
     box(0, height + 0.29, 0, width + 0.2, 0.08, depth + 0.1, mat(0x454044), group);
@@ -243,10 +257,11 @@ function showTown() {
     }
 
     // Door and handle
-    box(doorOffset, 1.25, frontZ + 0.12, 1.15, 2.5, 0.18, mat(0x342a25), group);
-    box(doorOffset, 1.32, frontZ + 0.225, 0.82, 2.05, 0.035, style === 'diner' ? warmGlass : mat(0x4b4138), group);
-    cylinder(doorOffset + 0.31, 1.25, frontZ + 0.28, 0.045, 0.045, 0.06, paleNeon, group, 6).rotation.x = Math.PI / 2;
-
+if (style !== 'diner') {
+  box(doorOffset, 1.25, frontZ + 0.12, 1.15, 2.5, 0.18, mat(0x342a25), group);
+  box(doorOffset, 1.32, frontZ + 0.225, 0.82, 2.05, 0.035, style === 'diner' ? warmGlass : mat(0x4b4138), group);
+  cylinder(doorOffset + 0.31, 1.25, frontZ + 0.28, 0.045, 0.045, 0.06, paleNeon, group, 6).rotation.x = Math.PI / 2;
+}
     if (floors > 1) {
       for (let i = 0; i < 4; i++) {
         const wx = -width / 2 + (i + 0.7) * width / 4.2;
@@ -297,7 +312,332 @@ function showTown() {
   }
 
   // Town storefronts
-  makeStore({ x: -20, z: -31, width: 15, depth: 11, height: 5.5, wall: brickA, name: 'THE OLD TOWN DINER', awning: true, neon: true, style: 'diner', doorOffset: 0 });
+  const diner = makeStore({
+  x: -20,
+  z: -31,
+  width: 15,
+  depth: 11,
+  height: 5.5,
+  wall: brickA,
+  name: 'THE OLD TOWN DINER',
+  awning: true,
+  neon: true,
+  style: 'diner',
+  doorOffset: 0
+});
+  // =====================================================
+// THE OLD TOWN DINER — INTERIOR
+// =====================================================
+
+// Interior materials
+const dinerFloor = mat(0x625b50);
+const dinerTile = mat(0xaaa08a);
+const dinerRed = mat(0x702d29);
+const dinerLeather = mat(0x4b2926);
+const dinerWood = mat(0x49352a);
+const dinerChrome = mat(0x858787, 0.28, 0.75);
+const dinerCounter = mat(0x393735);
+const dinerCream = mat(0xc5b99e);
+const dinerPaper = mat(0xb9aa8b);
+const dinerDark = mat(0x191a1b);
+
+// Floor
+box(0, 0.12, 0, 14.3, 0.18, 10.3, dinerFloor, diner);
+
+// Floor tiles
+for (let x = -6.5; x <= 6.5; x += 1.3) {
+  for (let z = -4.5; z <= 4.5; z += 1.3) {
+    box(x, 0.218, z, 1.22, 0.012, 1.22, dinerTile, diner);
+  }
+}
+
+// Tile grout and worn patches
+for (let x = -6.5; x <= 6.5; x += 1.3) {
+  box(x, 0.228, 0, 0.025, 0.008, 9.8, dinerDark, diner);
+}
+
+for (let z = -4.5; z <= 4.5; z += 1.3) {
+  box(0, 0.228, z, 13.8, 0.008, 0.025, dinerDark, diner);
+}
+
+// Ceiling beams
+for (let x = -6; x <= 6; x += 3) {
+  box(x, 5.25, 0, 0.18, 0.22, 10.5, dinerWood, diner);
+}
+
+// Rear kitchen partition
+box(0, 2.5, -3.9, 12.8, 4.8, 0.18, dinerWood, diner);
+
+// Kitchen pass-through
+box(0, 3.35, -3.78, 5.8, 1.35, 0.15, dinerDark, diner);
+box(0, 2.65, -3.65, 6.2, 0.14, 0.55, dinerChrome, diner);
+
+// Kitchen shelves
+for (let y of [3.8, 4.45]) {
+  box(-4.2, y, -4.7, 2.4, 0.12, 0.55, dinerWood, diner);
+  box(4.2, y, -4.7, 2.4, 0.12, 0.55, dinerWood, diner);
+}
+
+// Plates on shelves
+for (let i = 0; i < 4; i++) {
+  cylinder(-5 + i * 0.5, 3.95, -4.55, 0.22, 0.22, 0.045, dinerCream, diner, 12);
+  cylinder(3.5 + i * 0.5, 3.95, -4.55, 0.22, 0.22, 0.045, dinerCream, diner, 12);
+}
+
+// Kitchen cabinets
+box(-4.5, 1.15, -4.85, 2.8, 1.8, 1.0, dinerCounter, diner);
+box(4.5, 1.15, -4.85, 2.8, 1.8, 1.0, dinerCounter, diner);
+
+// Cabinet doors
+for (const x of [-5.2, -4.0, 4.0, 5.2]) {
+  box(x, 1.1, -4.31, 0.9, 1.25, 0.035, dinerWood, diner);
+  box(x + 0.28, 1.1, -4.26, 0.055, 0.18, 0.05, dinerChrome, diner);
+}
+
+// Kitchen stove
+box(-2.0, 1.0, -4.8, 1.6, 1.5, 1.1, dinerChrome, diner);
+
+for (const x of [-2.45, -1.55]) {
+  for (const z of [-5.1, -4.5]) {
+    cylinder(x, 1.8, z, 0.22, 0.22, 0.08, dinerDark, diner, 12);
+  }
+}
+
+// Refrigerator
+box(6.0, 1.65, -4.7, 1.0, 3.0, 1.1, mat(0x747a79, 0.4, 0.4), diner);
+box(5.55, 1.6, -4.1, 0.06, 1.1, 0.06, dinerChrome, diner);
+
+// Kitchen sink
+box(2.0, 1.5, -4.7, 1.6, 0.12, 1.0, dinerChrome, diner);
+box(2.0, 1.42, -4.7, 0.9, 0.035, 0.55, dinerDark, diner);
+
+// Serving counter
+box(0, 1.1, -2.55, 8.8, 1.75, 1.0, dinerWood, diner);
+box(0, 2.05, -2.55, 9.0, 0.18, 1.15, dinerChrome, diner);
+box(0, 2.17, -2.55, 8.8, 0.08, 1.0, dinerCounter, diner);
+
+// Counter front panels
+for (let x = -3.5; x <= 3.5; x += 1.4) {
+  box(x, 1.1, -2.02, 1.1, 1.25, 0.035, dinerWood, diner);
+}
+
+// Counter stools
+for (let x = -3.2; x <= 3.2; x += 1.6) {
+  cylinder(x, 0.85, -1.35, 0.42, 0.42, 0.16, dinerRed, diner, 12);
+  cylinder(x, 0.45, -1.35, 0.07, 0.07, 0.8, dinerChrome, diner, 8);
+  cylinder(x, 0.12, -1.35, 0.32, 0.32, 0.08, dinerChrome, diner, 12);
+}
+
+// Coffee machine
+box(-3.2, 2.65, -2.5, 0.85, 0.8, 0.65, dinerChrome, diner);
+box(-3.2, 3.1, -2.5, 0.55, 0.12, 0.45, dinerDark, diner);
+box(-3.2, 2.35, -2.1, 0.65, 0.08, 0.15, dinerDark, diner);
+
+// Coffee cups
+for (const x of [-2.0, -1.3, 1.8]) {
+  cylinder(x, 2.32, -2.4, 0.15, 0.12, 0.24, dinerCream, diner, 10);
+}
+
+// Cash register
+box(3.0, 2.48, -2.5, 0.75, 0.45, 0.55, dinerDark, diner);
+box(3.0, 2.76, -2.5, 0.48, 0.08, 0.28, mat(0x273c3c), diner);
+
+// Booth builder
+function addDinerBooth(x, z, rotation = 0) {
+  const booth = new THREE.Group();
+  booth.position.set(x, 0, z);
+  booth.rotation.y = rotation;
+  diner.add(booth);
+
+  // Seat base
+  box(0, 0.48, 0, 2.7, 0.5, 1.0, dinerWood, booth);
+
+  // Upholstered seat
+  box(0, 0.78, 0, 2.55, 0.2, 0.88, dinerRed, booth);
+
+  // Backrest
+  box(0, 1.5, -0.4, 2.7, 1.45, 0.22, dinerLeather, booth);
+
+  // Backrest stitching
+  for (let x = -0.8; x <= 0.8; x += 0.8) {
+    box(x, 1.5, -0.275, 0.025, 1.05, 0.015, dinerRed, booth);
+  }
+
+  // Metal legs
+  for (const sx of [-1.1, 1.1]) {
+    cylinder(sx, 0.25, 0, 0.045, 0.045, 0.5, dinerChrome, booth, 8);
+  }
+}
+
+// Tables
+function addDinerTable(x, z, rotation = 0) {
+  const table = new THREE.Group();
+  table.position.set(x, 0, z);
+  table.rotation.y = rotation;
+  diner.add(table);
+
+  box(0, 1.45, 0, 2.3, 0.12, 1.25, dinerChrome, table);
+  box(0, 1.53, 0, 2.15, 0.055, 1.1, dinerCream, table);
+
+  cylinder(0, 0.78, 0, 0.12, 0.18, 1.3, dinerChrome, table, 10);
+  cylinder(0, 0.12, 0, 0.5, 0.5, 0.12, dinerChrome, table, 12);
+
+  // Napkin holder
+  box(0.55, 1.65, 0, 0.28, 0.18, 0.22, dinerDark, table);
+  box(0.55, 1.76, 0, 0.08, 0.12, 0.04, dinerPaper, table);
+
+  // Salt and pepper
+  cylinder(-0.5, 1.68, 0, 0.08, 0.08, 0.22, dinerCream, table, 8);
+  cylinder(-0.25, 1.68, 0, 0.08, 0.08, 0.22, dinerDark, table, 8);
+}
+
+// Booths and tables
+addDinerBooth(-4.8, 1.0, 0);
+addDinerBooth(4.8, 1.0, 0);
+addDinerBooth(-4.8, -1.2, 0);
+addDinerBooth(4.8, -1.2, 0);
+
+addDinerTable(-4.8, 2.25);
+addDinerTable(4.8, 2.25);
+addDinerTable(-4.8, -0.05);
+addDinerTable(4.8, -0.05);
+
+// Wall decorations
+addSign(diner, 'TODAY: MEATLOAF & COFFEE', 0, 4.55, 5.38, 5.8, 0.55, {
+  bg: '#34251f',
+  fg: '#e0c99c'
+});
+
+addSign(diner, 'PLEASE WAIT TO BE SEATED', -5.0, 3.7, -5.36, 3.4, 0.55);
+addSign(diner, 'CLOSED AFTER MIDNIGHT', 5.0, 3.7, -5.36, 3.4, 0.55);
+
+// Wall clock
+cylinder(-6.2, 4.2, 0, 0.48, 0.48, 0.12, dinerCream, diner, 16);
+box(-6.2, 4.2, 0.08, 0.035, 0.3, 0.025, dinerDark, diner);
+box(-6.08, 4.25, 0.08, 0.25, 0.035, 0.025, dinerDark, diner);
+
+// Framed photographs
+for (let i = 0; i < 3; i++) {
+  box(-5.8 + i * 1.8, 3.25, 5.36, 1.15, 0.85, 0.08, dinerWood, diner);
+  box(-5.8 + i * 1.8, 3.25, 5.31, 0.95, 0.65, 0.025, mat(0x777064), diner);
+}
+
+// Old menu board
+box(5.7, 4.4, -5.35, 2.4, 1.3, 0.12, dinerDark, diner);
+
+for (let i = 0; i < 4; i++) {
+  box(5.7, 4.78 - i * 0.24, -5.27, 1.65, 0.025, 0.02, dinerPaper, diner);
+}
+
+// Abandoned food on a table
+cylinder(-4.8, 1.69, 2.25, 0.42, 0.42, 0.06, dinerCream, diner, 16);
+cylinder(-4.8, 1.74, 2.25, 0.25, 0.25, 0.035, mat(0x76543a), diner, 12);
+
+// Fork and knife
+box(-5.3, 1.79, 2.25, 0.04, 0.025, 0.45, dinerChrome, diner);
+box(-5.65, 1.79, 2.25, 0.035, 0.025, 0.45, dinerChrome, diner);
+
+// Fallen chair
+const fallenChair = new THREE.Group();
+fallenChair.position.set(2.6, 0.25, 2.2);
+fallenChair.rotation.set(0.7, 0.4, 1.2);
+diner.add(fallenChair);
+
+box(0, 0.35, 0, 0.85, 0.12, 0.85, dinerWood, fallenChair);
+box(0, 0.85, -0.35, 0.85, 0.9, 0.12, dinerRed, fallenChair);
+
+for (const x of [-0.32, 0.32]) {
+  for (const z of [-0.32, 0.32]) {
+    box(x, 0, z, 0.08, 0.75, 0.08, dinerWood, fallenChair);
+  }
+}
+
+// Paperwork on counter
+for (let i = 0; i < 3; i++) {
+  const paper = box(-1.0 + i * 0.45, 2.17, -2.45, 0.42, 0.018, 0.55, dinerPaper, diner);
+  paper.rotation.y = i * 0.12;
+}
+
+// Wall-mounted fluorescent lights
+for (const x of [-4.5, 0, 4.5]) {
+  box(x, 4.95, 0, 1.6, 0.09, 0.3, dinerChrome, diner);
+
+  const light = new THREE.PointLight(0xffd7a0, 2.2, 12);
+  light.position.set(x, 4.5, 0);
+  diner.add(light);
+}
+
+// Warm light above counter
+const counterLight = new THREE.PointLight(0xffa65c, 3.0, 10);
+counterLight.position.set(0, 4.0, -2.5);
+diner.add(counterLight);
+
+// Dim kitchen light
+const kitchenLight = new THREE.PointLight(0xc5d3cf, 1.4, 8);
+kitchenLight.position.set(0, 3.8, -4.5);
+diner.add(kitchenLight);
+
+// Hanging lamps
+for (const x of [-4.5, 0, 4.5]) {
+  cylinder(x, 4.75, 2.7, 0.05, 0.05, 0.5, dinerChrome, diner, 8);
+  cylinder(x, 4.45, 2.7, 0.48, 0.22, 0.28, dinerRed, diner, 12);
+
+  const lamp = new THREE.PointLight(0xffb96f, 1.4, 7);
+  lamp.position.set(x, 4.2, 2.7);
+  diner.add(lamp);
+}
+
+// A mysterious note near the register
+box(2.2, 2.2, -2.0, 0.65, 0.025, 0.85, dinerPaper, diner);
+
+// Dark stain on the floor
+const stain = new THREE.Mesh(
+  new THREE.CircleGeometry(0.75, 12),
+  new THREE.MeshStandardMaterial({
+    color: 0x29201e,
+    transparent: true,
+    opacity: 0.75
+  })
+);
+stain.rotation.x = -Math.PI / 2;
+stain.position.set(2.6, 0.235, 2.2);
+diner.add(stain);
+
+// A narrow corridor sign
+addSign(diner, 'EMPLOYEES ONLY', 0, 4.4, -5.32, 2.7, 0.5, {
+  bg: '#282522',
+  fg: '#c5b99e'
+});
+
+// Kitchen doorway
+box(0, 1.4, -3.72, 1.5, 2.8, 0.08, dinerDark, diner);
+box(0, 1.4, -3.65, 1.25, 2.6, 0.035, mat(0x382c26), diner);
+
+// Door handle
+cylinder(0.45, 1.35, -3.58, 0.045, 0.045, 0.08, dinerChrome, diner, 8);
+
+// Atmospheric details: stains and scraps
+for (let i = 0; i < 8; i++) {
+  const scrap = box(
+    -5.5 + Math.random() * 11,
+    0.24,
+    -3.0 + Math.random() * 6,
+    0.25 + Math.random() * 0.3,
+    0.012,
+    0.18 + Math.random() * 0.2,
+    dinerPaper,
+    diner
+  );
+
+  scrap.rotation.y = Math.random() * Math.PI;
+}
+
+// Interior sign above the entrance
+addSign(diner, 'THANK YOU — COME AGAIN', 0, 4.7, 5.35, 4.5, 0.5, {
+  bg: '#34251f',
+  fg: '#e0c99c'
+});
+  
   makeStore({ x: 54, z: -31, width: 13, depth: 10, height: 7.5, wall: fadedGreen, name: 'TOWN HALL', floors: 2, doorOffset: 0 });
   makeStore({ x: -21, z: -58, width: 12, depth: 9, height: 5.2, wall: plaster, name: 'MERCANTILE', awning: true, doorOffset: -2 });
   makeStore({ x: 21, z: -59, width: 14, depth: 10, height: 6.2, wall: fadedBlue, name: 'HOLLOWAY PHARMACY', awning: true, doorOffset: 2 });
