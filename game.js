@@ -46,6 +46,23 @@ function showTown() {
     100
   );
 
+  
+// PLAYER MOVEMENT
+const keys = {};
+
+const movementSpeed = 0.09;
+const turnSpeed = 0.035;
+
+let playerRotation = 0;
+
+document.addEventListener("keydown", function(event) {
+  keys[event.key.toLowerCase()] = true;
+});
+
+document.addEventListener("keyup", function(event) {
+  keys[event.key.toLowerCase()] = false;
+});
+
   camera.position.set(0, 1.7, 8);
   camera.lookAt(0, 1.7, 0);
 
