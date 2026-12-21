@@ -453,7 +453,7 @@ function buildPrologue() {
     for (const side of [-1, 1]) {
       const x = side * (12 + (i % 3) * 3);
 
-      cylinder(scene, x, 2.2, z, 0.2, 0.32, 4.4, mat(0x40352d));
+      cylinder(scene, 21, 0.55, -34, 2.8, 3.1, 0.72, mat(0x77736b), 12);
 
       const leaves = new THREE.Mesh(
         new THREE.IcosahedronGeometry(2.0, 1),
@@ -837,10 +837,7 @@ function buildTown() {
   addCollider(21, -34, 5.8, 5.8);
 
   // Main buildings
-  makeBuilding({
-    x: -20, z: -55, width: 17, depth: 12, height: 7,
-    wall: materials.plaster, name: 'TOWN HALL'
-  });
+  const recordsOffice = makeRecordsOffice();
 
   makeBuilding({
     x: 20, z: -55, width: 13, depth: 10, height: 5.5,
@@ -974,7 +971,116 @@ function buildTown() {
     );
   });
 
-  addInteraction(-20, 1.5, -12, 3.0, 'Examine county records [E]', () => {
+  function makeRecordsOffice() {
+  const group = new THREE.Group();
+  group.position.set(-20, 0, -12);
+  scene.add(group);
+
+  const wall = materials.plaster;
+
+  // Main walls, with an entrance in the front.
+  box(group, 0, 2.6, -5, 13, 5.2, 0.3, wall);
+  box(group, -6.5, 2.6, 0, 0.3, 5.2, 10, wall);
+  box(group, 6.5, 2.6, 0, 0.3, 5.2, 10, wall);
+
+  box(group, -4.25, 2.6, 5, 4.5, 5.2, 0.3, wall);
+  box(group, 4.25, 2.6, 5, 4.5, 5.2, 0.3, wall);
+
+  // Roof and floor.
+  box(group, 0, 5.3, 0, 13.5, 0.3, 10.5, materials.roof);
+  box(group, 0, 0.05, 0, 13, 0.15, 10, materials.pavement);
+
+  // Door frame.
+  box(group, -2, 1.4, 5.15, 0.15, 2.8, 0.2, materials.trim);
+  box(group, 2, 1.4, 5.15, 0.15, 2.8, 0.2, materials.trim);
+
+  const doorPivot = new THREE.Group();
+  doorPivot.position.set(-1.9, 0, 5.2);
+  group.add(doorPivot);
+
+  box(doorPivot, 0.95, 1.35, 0, 1.9, 2.7, 0.16, materials.wood);
+  box(doorPivot, 0.95, 1.85, 0.1, 1.1, 0.8, 0.04, materials.glass);
+
+  let doorOpen = false;
+
+  addInteraction(-20, 1.5, -5.5, 3.2, 'Open records office [E]', () => {
+    doorOpen = !doorOpen;
+    doorPivot.rotation.y = doorOpen ? -Math.PI / 2 : 0;
+
+    showMessage(
+      doorOpen
+        ? 'The records office door opens. The room smells of dust and old paper.'
+        : 'You close the records office door.'
+    );
+  });
+
+  // Interior furniture.
+  box(group, -3.5, 1.1, -1.5, 3.5, 1.8, 0.9, materials.wood);
+  box(group, 2.7, 1.1, -1.5, 3.2, 1.8, 0.9, materials.wood);
+
+  // Filing cabinets.
+  for (let i = 0; i < 4; i++) {
+    box(
+      group,
+      -4.5 + i * 2.2,
+      1.2,
+      -4.1,
+      1.8,
+      2.2,
+      0.7,
+      materials.metal
+    );
+  }
+
+  // Desk.
+  box(group, 0, 0.9, 2.0, 3.8, 0.15, 1.6, materials.wood);
+  box(group, -1.5, 0.45, 2.0, 0.15, 0.9, 1.4, materials.wood);
+  box(group, 1.5, 0.45, 2.0, 0.15, 0.9, 1.4, materials.wood);
+
+  addPointLight(group, 0, 4.4, 0, 0xd39a61, 1.5, 12);
+
+  // Collision walls.
+  addCollider(-20, -17, 13, 0.55);
+  addCollider(-26.5, -12, 0.55, 10);
+  addCollider(-13.5, -12, 0.55, 10);
+  addCollider(-24.25, -7, 4.5, 0.55);
+  addCollider(-15.75, -7, 4.5, 0.55);
+
+  // File on the desk.
+  addInteraction(-20, 1.2, -10, 2.2, 'Examine the file [E]', () => {
+    showMessage(
+      'The file is labelled with your name. Inside is a photograph of a house you recognise, although you cannot remember why.'
+    );
+
+    addClue(
+      'The records office file',
+      'A file bearing your name contains a photograph of a house. The document is dated twenty years ago.'
+    );
+
+    setObjective('Look through the filing cabinets for more information.');
+  });
+
+  // A key hidden in a drawer.
+  addInteraction(-16.5, 1.2, -16.1, 2.0, 'Search the filing cabinet [E]', () => {
+    if (!inventory.some(item => item.name === 'Brass key')) {
+      addItem(
+        'Brass key',
+        'A small brass key found inside an old filing cabinet. It has the number 9 engraved on it.'
+      );
+
+      addClue(
+        'The number nine',
+        'The brass key is engraved with the number 9. It may belong to a motel room.'
+      );
+
+      setObjective('Find out what the key to room 9 opens.');
+    } else {
+      showMessage('The filing cabinet is empty.');
+    }
+  });
+
+  return group;
+}
     if (!gameState.hasReadLedger) {
       showMessage('The records office is locked. You should explore the diner first.');
       return;
