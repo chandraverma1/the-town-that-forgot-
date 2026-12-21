@@ -237,20 +237,6 @@ function showTown() {
     const windowCount = Math.max(2, Math.floor(width / (winW + 0.9)));
     const spacing = width / (windowCount + 0.35);
 
-    for (let i = 0; i < windowCount; i++) {
-  // Leave the centre of the diner frontage clear for its entrance.
-  if (style === 'diner' && i === 1) continue;
-
-  const wx = -width / 2 + spacing * (i + 0.65);
-
-  box(wx, windowY, frontZ, winW, floors > 1 ? 1.55 : 1.75, 0.12, darkGlass, group);
-  box(wx, windowY, frontZ + 0.075, winW + 0.16, 0.12, 0.12, trimMat, group);
-  box(wx, windowY, frontZ + 0.075, 0.10, floors > 1 ? 1.7 : 1.9, 0.12, trimMat, group);
-
-  if (i % 3 === 0) {
-    box(wx, windowY, frontZ + 0.14, winW - 0.18, 0.035, 0.035, mat(0x766c5e), group);
-  }
-}
     // Door and handle
 if (style === 'diner') {
   // Door frame
