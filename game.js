@@ -234,15 +234,29 @@ addBox(4.2, 0.12, -15, 1.4, 0.2, 100, pavementMaterial);
     // Main building
     addBox(x, 1.8, z, 5, 3.6, 4, houseMaterial);
 
-    // Roof
-    const roof = new THREE.Mesh(
-      new THREE.ConeGeometry(3.8, 2, 4),
-      roofMaterial
-    );
+    // SLOPED ROOF
+const roofSideMaterial = new THREE.MeshStandardMaterial({
+  color: 0x292832,
+  roughness: 1
+});
 
-    roof.position.set(x, 4.5, z);
-    roof.rotation.y = Math.PI / 4;
-    scene.add(roof);
+// Left roof slope
+const leftRoof = new THREE.Mesh(
+  new THREE.BoxGeometry(3.1, 0.18, 4.5),
+  roofSideMaterial
+);
+leftRoof.position.set(x - 0.8, 4.1, z);
+leftRoof.rotation.z = -0.45;
+scene.add(leftRoof);
+
+// Right roof slope
+const rightRoof = new THREE.Mesh(
+  new THREE.BoxGeometry(3.1, 0.18, 4.5),
+  roofSideMaterial
+);
+rightRoof.position.set(x + 0.8, 4.1, z);
+rightRoof.rotation.z = 0.45;
+scene.add(rightRoof);
 
     // Front door
 // WOODEN FRONT DOOR
