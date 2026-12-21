@@ -126,10 +126,10 @@ camera.rotation.x = playerPitch;
   // PLAYER FLASHLIGHT
 const flashlight = new THREE.SpotLight(
   0xffe8c2,
-  150,
-  40,
+  200,
+  50,
   Math.PI / 5,
-  0.3,
+  0.4,
   1
 );
 
@@ -139,7 +139,9 @@ flashlight.target.position.set(0, 0, -1);
 camera.add(flashlight);
 camera.add(flashlight.target);
 
+// Make sure the flashlight is enabled
 flashlight.visible = true;
+flashlight.intensity = 200;
 
   // WEATHERED WALL TEXTURE
 // AGED BRICK WALL TEXTURE
@@ -227,11 +229,10 @@ wallTexture.repeat.set(1, 1);
   addBox(0, -0.2, -15, 100, 0.4, 100, groundMaterial);
 
   // ROAD
-  addBox(0, 0.02, -15, 7, 0.08, 100, roadMaterial);
-  
-// TOWN CENTRE CROSS STREET
-addBox(0, 0.025, -15, 7, 0.09, 7, roadMaterial);
-addBox(0, 0.025, -15, 100, 0.09, 7, roadMaterial);
+addBox(0, 0.02, -15, 7, 0.08, 100, roadMaterial);
+
+// CROSSROAD
+addBox(0, 0.08, -15, 100, 0.08, 7, roadMaterial);
 
   // PAVEMENTS
 const pavementMaterial = new THREE.MeshStandardMaterial({
