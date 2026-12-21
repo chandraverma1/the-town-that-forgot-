@@ -90,6 +90,11 @@ window.addEventListener("blur", clearKeys);
 
   game.appendChild(renderer.domElement);
 
+  // MOUSE LOOK
+renderer.domElement.addEventListener("click", function() {
+  renderer.domElement.requestPointerLock();
+});
+
   // NIGHT LIGHTING
   const ambientLight = new THREE.AmbientLight(0x667080, 1.2);
   scene.add(ambientLight);
