@@ -128,12 +128,23 @@ function showTown() {
     box(5.5, 0.055, z - 9, 0.3, 0.02, 4.5, asphaltPatchMat);
   }
 
-  for (let i = 0; i < 22; i++) {
-    const z = 28 - i * 7.2;
-    const x = (i % 2 ? -1 : 1) * (2.0 + (i % 4) * 0.35);
-    const crack = box(x, 0.052, z, 0.035, 0.012, 1.2 + (i % 3) * 0.7, black);
-    crack.rotation.y = (i % 2 ? 0.35 : -0.4);
+  for (let i = 0; i < windowCount; i++) {
+
+  // Leave the centre of the diner frontage clear for its entrance.
+  if (style === 'diner' && i === 1) continue;
+
+  const wx = -width / 2 + spacing * (i + 0.65);
+
+  box(wx, windowY, frontZ, winW, floors > 1 ? 1.55 : 1.75, 0.12, darkGlass, group);
+
+  box(wx, windowY, frontZ + 0.075, winW + 0.16, 0.12, 0.12, trimMat, group);
+
+  box(wx, windowY, frontZ + 0.075, 0.10, floors > 1 ? 1.7 : 1.9, 0.12, trimMat, group);
+
+  if (i % 3 === 0) {
+    box(wx, windowY, frontZ + 0.14, winW - 0.18, 0.035, 0.035, mat(0x766c5e), group);
   }
+}
 
   // Town square
   box(21, 0.075, -34, 29, 0.22, 30, concreteMat);
