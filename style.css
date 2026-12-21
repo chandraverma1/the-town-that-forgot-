@@ -64,3 +64,48 @@ button {
 button:hover {
   background: #c47eac;
 }
+
+
+/* THE TOWN ENVIRONMENT */
+
+.town-scene {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  min-height: 500px;
+  overflow: hidden;
+  background: linear-gradient(
+    to bottom,
+    #171b35 0%,
+    #292c4b 65%,
+    #49345e 65%
+  );
+  image-rendering: pixelated;
+}
+
+.town-ground {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 35%;
+  background: #49345e;
+}
+
+.town-road {
+  position: absolute;
+  bottom: 0;
+  left: 38%;
+  width: 24%;
+  height: 35%;
+  background: #29263e;
+}
+
+.town-road::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 10%;
+  height: 90%;
+  border-left: 4px dashed #82718e;
+}
+
