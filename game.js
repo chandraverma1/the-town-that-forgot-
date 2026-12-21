@@ -134,10 +134,11 @@ const flashlight = new THREE.SpotLight(
 );
 
 flashlight.position.set(0, 0, 0);
-flashlight.target.position.set(0, 0, -1);
+flashlight.target.position.set(0, 0, -10);
 
 camera.add(flashlight);
 camera.add(flashlight.target);
+scene.add(camera);
 
 // Make sure the flashlight is enabled
 flashlight.visible = true;
@@ -231,9 +232,8 @@ wallTexture.repeat.set(1, 1);
   // ROAD
 addBox(0, 0.02, -15, 7, 0.08, 100, roadMaterial);
 
-// CROSSROAD
-addBox(0, 0.08, -15, 100, 0.08, 7, roadMaterial);
-
+// CROSS STREET — BETWEEN THE FIRST TWO ROWS OF HOUSES
+addBox(0, 0.07, -5.5, 50, 0.12, 7, roadMaterial);
   // PAVEMENTS
 const pavementMaterial = new THREE.MeshStandardMaterial({
   color: 0x55515a,
