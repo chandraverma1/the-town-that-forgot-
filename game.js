@@ -59,9 +59,14 @@ document.addEventListener("keydown", function(event) {
   keys[event.key.toLowerCase()] = true;
 });
 
-document.addEventListener("keydown", function(event) {
-  console.log("Key pressed:", event.key);
-  keys[event.key.toLowerCase()] = true;
+document.addEventListener("keyup", function(event) {
+  keys[event.key.toLowerCase()] = false;
+});
+
+window.addEventListener("blur", function() {
+  for (const key in keys) {
+    keys[key] = false;
+  }
 });
 
   camera.position.set(0, 1.7, 8);
