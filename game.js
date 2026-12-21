@@ -135,11 +135,11 @@ const flashlight = new THREE.SpotLight(
 camera.add(flashlight);
 flashlight.position.set(0, 0, 0);
 
-// Keep the target in the scene, not inside the camera
+// Attach flashlight target to camera so it follows your view
 const flashlightTarget = new THREE.Object3D();
-flashlightTarget.position.set(0, 1.5, -20);
-scene.add(flashlightTarget);
+camera.add(flashlightTarget);
 
+flashlightTarget.position.set(0, 0, -20);
 flashlight.target = flashlightTarget;
   scene.add(camera);
 
