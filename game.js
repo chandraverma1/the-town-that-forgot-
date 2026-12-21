@@ -228,58 +228,104 @@ wallTexture.repeat.set(1, 1);
 
   addBox(0, -0.2, -15, 100, 0.4, 100, groundMaterial);
 
-  // TOWN ROAD NETWORK
+  /// =====================================
+// THE TOWN — CENTRAL STREET LAYOUT
+// =====================================
 
-// Main street
-addBox(0, 0.02, -25, 9, 0.08, 100, roadMaterial);
-
-// Road running across the town
-addBox(0, 0.02, -25, 100, 0.08, 9, roadMaterial);
-
-// Side street on the left
-addBox(-25, 0.02, -5, 9, 0.08, 45, roadMaterial);
-
-// Side street on the right
-addBox(25, 0.02, -45, 9, 0.08, 45, roadMaterial);
-
-// Road leading towards the outskirts
-addBox(0, 0.02, -75, 9, 0.08, 50, roadMaterial);
-  
-  // PAVEMENTS
-const pavementMaterial = new THREE.MeshStandardMaterial({
-  color: 0x55515a,
+// ROAD MATERIALS
+const mainRoad = new THREE.MeshStandardMaterial({
+  color: 0x292a30,
   roughness: 1
 });
 
-// Left pavement
-addBox(-4.2, 0.12, -15, 1.4, 0.2, 100, pavementMaterial);
-
-// Right pavement
-addBox(4.2, 0.12, -15, 1.4, 0.2, 100, pavementMaterial);
-
-  // ROAD MARKINGS
-  for (let z = 5; z > -50; z -= 7) {
-    addBox(0, 0.08, z, 0.12, 0.02, 3, 
-      new THREE.MeshStandardMaterial({ color: 0xaaa18c })
-    );
-  }
-
-  // TOWN SQUARE
-const squareMaterial = new THREE.MeshStandardMaterial({
-  color: 0x55504a,
+const sideRoad = new THREE.MeshStandardMaterial({
+  color: 0x303039,
   roughness: 1
 });
 
-addBox(0, 0.03, -25, 25, 0.1, 25, squareMaterial);
+const pavement = new THREE.MeshStandardMaterial({
+  color: 0x514d4a,
+  roughness: 1
+});
 
-// Small central fountain
-const fountainMaterial = new THREE.MeshStandardMaterial({
-  color: 0x777875,
+const plazaStone = new THREE.MeshStandardMaterial({
+  color: 0x625c55,
+  roughness: 1
+});
+
+// MAIN STREET
+addBox(0, 0.02, -25, 12, 0.12, 120, mainRoad);
+
+// CROSS STREET
+addBox(0, 0.02, -25, 110, 0.12, 12, mainRoad);
+
+// WEST SIDE STREET
+addBox(-32, 0.02, -15, 10, 0.12, 65, sideRoad);
+
+// EAST SIDE STREET
+addBox(32, 0.02, -45, 10, 0.12, 65, sideRoad);
+
+// NORTHERN STREET
+addBox(0, 0.02, -82, 12, 0.12, 45, sideRoad);
+
+// SOUTHERN STREET
+addBox(0, 0.02, 25, 12, 0.12, 35, sideRoad);
+
+// PAVEMENTS — MAIN STREET
+addBox(-7, 0.14, -25, 2, 0.22, 120, pavement);
+addBox(7, 0.14, -25, 2, 0.22, 120, pavement);
+
+// PAVEMENTS — CROSS STREET
+addBox(0, 0.14, -32, 110, 0.22, 2, pavement);
+addBox(0, 0.14, -18, 110, 0.22, 2, pavement);
+
+// CENTRAL TOWN PLAZA
+addBox(0, 0.10, -25, 29, 0.18, 29, plazaStone);
+
+// PLAZA BORDER STONES
+const borderStone = new THREE.MeshStandardMaterial({
+  color: 0x39363a,
+  roughness: 1
+});
+
+addBox(-14.5, 0.23, -25, 0.4, 0.2, 29, borderStone);
+addBox(14.5, 0.23, -25, 0.4, 0.2, 29, borderStone);
+addBox(0, 0.23, -39.5, 29, 0.2, 0.4, borderStone);
+addBox(0, 0.23, -10.5, 29, 0.2, 0.4, borderStone);
+
+// CENTRAL FOUNTAIN
+const fountainStone = new THREE.MeshStandardMaterial({
+  color: 0x77746d,
   roughness: 0.9
 });
 
-addBox(0, 0.35, -25, 3, 0.7, 3, fountainMaterial);
-addBox(0, 0.85, -25, 2.2, 0.3, 2.2, fountainMaterial);
+const fountainWater = new THREE.MeshStandardMaterial({
+  color: 0x283d48,
+  roughness: 0.25,
+  metalness: 0.4
+});
+
+// Outer basin
+addBox(0, 0.65, -25, 4.5, 0.65, 4.5, fountainStone);
+
+// Inner water
+addBox(0, 0.99, -25, 3.7, 0.08, 3.7, fountainWater);
+
+// Central column
+addBox(0, 1.45, -25, 0.65, 0.9, 0.65, fountainStone);
+
+// Fountain top
+addBox(0, 1.95, -25, 1.5, 0.2, 1.5, fountainStone);
+
+// STREET MARKINGS
+const roadLine = new THREE.MeshStandardMaterial({
+  color: 0xaaa18c,
+  roughness: 1
+});
+
+for (let z = 25; z > -75; z -= 9) {
+  addBox(0, 0.10, z, 0.14, 0.025, 4, roadLine);
+}
 
   // OLD TOWN DINER
 
