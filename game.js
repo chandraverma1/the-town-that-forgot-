@@ -125,24 +125,24 @@ camera.rotation.x = playerPitch;
  
   // PLAYER FLASHLIGHT
 const flashlight = new THREE.SpotLight(
-  0xffe8c2,
-  200,
-  50,
+  0xffd9a3,
+  300,
+  45,
   Math.PI / 5,
-  0.4,
+  0.5,
   1
 );
 
-flashlight.position.set(0, 0, 0);
-flashlight.target.position.set(0, 0, -10);
-
+// Attach the light to the camera
 camera.add(flashlight);
-camera.add(flashlight.target);
-scene.add(camera);
+flashlight.position.set(0, 0, 0);
 
-// Make sure the flashlight is enabled
-flashlight.visible = true;
-flashlight.intensity = 200;
+// Keep the target in the scene, not inside the camera
+const flashlightTarget = new THREE.Object3D();
+flashlightTarget.position.set(0, 1.5, -20);
+scene.add(flashlightTarget);
+
+flashlight.target = flashlightTarget;
 
   // WEATHERED WALL TEXTURE
 // AGED BRICK WALL TEXTURE
