@@ -300,6 +300,7 @@ function animate() {
 
   camera.rotation.order = "YXZ";
   camera.rotation.y = playerRotation;
+  camera.rotation.x = playerPitch;
 
   const forwardX = -Math.sin(playerRotation);
   const forwardZ = -Math.cos(playerRotation);
