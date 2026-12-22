@@ -3353,20 +3353,21 @@ function createNightSky() {
 
   const glowTexture = new THREE.CanvasTexture(glowCanvas);
 
-  const moonGlow = new THREE.Sprite(
-    new THREE.SpriteMaterial({
-      map: glowTexture,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      depthTest: false
-    })
-  );
+  const moonGlow = new THREE.Mesh(
+  new THREE.PlaneGeometry(45, 45),
+  new THREE.MeshBasicMaterial({
+    map: glowTexture,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    depthTest: false,
+    side: THREE.DoubleSide
+  })
+);
 
-  moonGlow.position.copy(moonPosition);
-  moonGlow.scale.set(105, 105, 1);
-  scene.add(moonGlow);
-
+moonGlow.position.copy(moonPosition);
+moonGlow.renderOrder = -998;
+scene.add(moonGlow);
 
   // Moon.
   const moon = new THREE.Mesh(
