@@ -1541,129 +1541,349 @@ function setupFlashlight() {
 // RESIDENT APPEARANCE
 // ============================================================
 
+
 function makeResidentModel(profile) {
   const group = new THREE.Group();
 
+  // Materials.
   const skin = makeMaterial(profile.skin || 0xb58b72);
   const coat = makeMaterial(profile.coat || 0x45464b);
   const trousers = makeMaterial(profile.trousers || 0x303238);
   const hair = makeMaterial(profile.hair || 0x4a3b32);
   const shoes = materials.black;
+  const dark = materials.black;
 
-  // Legs.
-  addBox(group, -0.17, 0.52, 0, 0.24, 1.0, 0.3, trousers);
-  addBox(group, 0.17, 0.52, 0, 0.24, 1.0, 0.3, trousers);
+  const name = profile.name.toLowerCase();
 
-  // Shoes.
-  addBox(group, -0.17, 0.12, 0.1, 0.3, 0.2, 0.48, shoes);
-  addBox(group, 0.17, 0.12, 0.1, 0.3, 0.2, 0.48, shoes);
+  const isChild =
+    name === 'oliver' ||
+    name === 'maisie';
 
-  // Torso.
-  addBox(group, 0, 1.55, 0, 0.95, 1.15, 0.48, coat);
+  const isWoman =
+    name.includes('martha') ||
+    name.includes('eleanor') ||
+    name.includes('lucy') ||
+    name.includes('margaret') ||
+    name.includes('rachel') ||
+    name.includes('june') ||
+    name === 'maisie';
 
-  // Neck.
-  addCylinder(group, 0, 2.2, 0, 0.13, 0.13, 0.25, skin, 8);
+  const isDoctor = name.includes('bennett');
+  const isNurse = name.includes('rachel');
+  const isDeputy = name.includes('thomas');
+  const isMayor = name.includes('margaret');
+  const isTeacher = name.includes('eleanor');
+  const isDinerWorker =
+    name.includes('martha') ||
+    name.includes('lucy') ||
+    name.includes('june');
 
-  // Head.
-  addSphere(group, 0, 2.55, 0, 0.39, skin, 12);
+  const height = isChild ? 0.78 : 1;
 
-  // Hair.
-  if (profile.hairStyle !== 'bald') {
-    addSphere(
-      group,
-      0,
-      2.77,
-      -0.04,
-      0.4,
-      hair,
-      10
+  // Small helper for adding properly positioned 3D parts.
+  function box(parent, x, y, z, w, h, d, material) {
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, d),
+      material
     );
 
-    addBox(
-      group,
-      0,
-      2.62,
-      -0.3,
-      0.76,
-      0.32,
-      0.25,
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+
+  function sphere(parent, x, y, z, sx, sy, sz, material) {
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 16, 12),
+      material
+    );
+
+    mesh.position.set(x, y, z);
+    mesh.scale.set(sx, sy, sz);
+    mesh.castShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+
+  // Body proportions.
+  const bodyScale = height;
+
+  // Legs are separate pivot groups so they can swing.
+  const leftLeg = new THREE.Group();
+  leftLeg.position.set(-0.17 * bodyScale, 1.02 * bodyScale, 0);
+  group.add(leftLeg);
+
+  const rightLeg = new THREE.Group();
+  rightLeg.position.set(0.17 * bodyScale, 1.02 * bodyScale, 0);
+  group.add(rightLeg);
+
+  const legHeight = 0.88 * bodyScale;
+
+  box(
+    leftLeg, 0, -legHeight / 2, 0,
+    0.24 * bodyScale, legHeight, 0.29 * bodyScale,
+    trousers
+  );
+
+  box(
+    rightLeg, 0, -legHeight / 2, 0,
+    0.24 * bodyScale, legHeight, 0.29 * bodyScale,
+    trousers
+  );
+
+  // Shoes.
+  box(
+    leftLeg, 0, -legHeight + 0.04, 0.10,
+    0.29 * bodyScale, 0.17 * bodyScale, 0.43 * bodyScale,
+    shoes
+  );
+
+  box(
+    rightLeg, 0, -legHeight + 0.04, 0.10,
+    0.29 * bodyScale, 0.17 * bodyScale, 0.43 * bodyScale,
+    shoes
+  );
+
+  // Torso.
+  const torsoWidth = isChild ? 0.75 : 0.88;
+  const torsoHeight = isChild ? 0.85 : 1.05;
+
+  box(
+    group,
+    0,
+    1.62 * bodyScale,
+    0,
+    torsoWidth * bodyScale,
+    torsoHeight * bodyScale,
+    0.43 * bodyScale,
+    coat
+  );
+
+  // Doctor's white coat details.
+  if (isDoctor) {
+    const shirt = makeMaterial(0xe5e1d7);
+
+    box(group, 0, 1.64, 0.225, 0.20, 0.91, 0.025, shirt);
+    box(group, -0.25, 1.55, 0.232, 0.17, 0.20, 0.025, shirt);
+  }
+
+  // Nurse's uniform details.
+  if (isNurse) {
+    const collar = makeMaterial(0xd8e4e5);
+    box(group, 0, 2.02, 0.23, 0.34, 0.10, 0.025, collar);
+  }
+
+  // Diner apron.
+  if (isDinerWorker) {
+    const apron = makeMaterial(0xc6b9a5);
+
+    box(group, 0, 1.49, 0.235, 0.48, 0.69, 0.035, apron);
+    box(group, 0, 1.84, 0.26, 0.48, 0.09, 0.035, apron);
+  }
+
+  // Mayor's scarf.
+  if (isMayor) {
+    const scarf = makeMaterial(0x8d6b55);
+
+    box(group, 0, 2.08, 0.02, 0.28, 0.16, 0.48, scarf);
+    box(group, 0.13, 1.91, 0.23, 0.11, 0.45, 0.06, scarf);
+  }
+
+  // Deputy uniform badge.
+  if (isDeputy) {
+    const badge = makeMaterial(0xc3a45e);
+
+    const badgeMesh = new THREE.Mesh(
+      new THREE.CircleGeometry(0.085, 12),
+      badge
+    );
+
+    badgeMesh.position.set(-0.23, 1.83, 0.23);
+    group.add(badgeMesh);
+  }
+
+  // Neck.
+  box(
+    group, 0, 2.20 * bodyScale, 0,
+    0.18 * bodyScale, 0.25 * bodyScale, 0.18 * bodyScale,
+    skin
+  );
+
+  // Head.
+  const headY = 2.55 * bodyScale;
+
+  sphere(
+    group, 0, headY, 0,
+    0.31 * bodyScale,
+    0.39 * bodyScale,
+    0.30 * bodyScale,
+    skin
+  );
+
+  // Hair cap.
+  if (profile.hairStyle !== 'bald') {
+    sphere(
+      group, 0, headY + 0.20 * bodyScale, -0.045,
+      0.32 * bodyScale,
+      0.20 * bodyScale,
+      0.31 * bodyScale,
+      hair
+    );
+
+    // Hair at the back of the head.
+    sphere(
+      group, 0, headY - 0.03 * bodyScale, -0.21 * bodyScale,
+      0.29 * bodyScale,
+      0.31 * bodyScale,
+      0.13 * bodyScale,
+      hair
+    );
+
+    // Front fringe.
+    box(
+      group, 0, headY + 0.09 * bodyScale, 0.255 * bodyScale,
+      0.48 * bodyScale,
+      0.13 * bodyScale,
+      0.08 * bodyScale,
       hair
     );
   }
 
-  // Face direction: forward is positive Z.
-  addSphere(group, -0.13, 2.58, 0.34, 0.045, materials.black, 8);
-  addSphere(group, 0.13, 2.58, 0.34, 0.045, materials.black, 8);
-
-  addBox(
-    group,
-    0,
-    2.43,
-    0.365,
-    0.12,
-    0.035,
-    0.025,
-    materials.rust
-  );
-
-  // Arms.
-  addBox(group, -0.59, 1.55, 0, 0.24, 1.0, 0.28, coat);
-  addBox(group, 0.59, 1.55, 0, 0.24, 1.0, 0.28, coat);
-
-  // Hands.
-  addSphere(group, -0.59, 1.02, 0.02, 0.13, skin, 8);
-  addSphere(group, 0.59, 1.02, 0.02, 0.13, skin, 8);
-
-  if (profile.hat) {
-    addCylinder(
-      group,
-      0,
-      2.91,
-      0,
-      0.42,
-      0.42,
-      0.12,
-      hair,
-      12
-    );
-
-    addCylinder(
-      group,
-      0,
-      2.99,
-      0,
-      0.27,
-      0.3,
-      0.18,
-      hair,
-      12
+  // Eleanor's bun.
+  if (isTeacher) {
+    sphere(
+      group, 0, headY + 0.15, -0.30,
+      0.15, 0.17, 0.15,
+      hair
     );
   }
 
+  // Eyes.
+  const eyeMaterial = makeMaterial(0x252321);
+
+  sphere(
+    group, -0.115 * bodyScale, headY + 0.015 * bodyScale,
+    0.278 * bodyScale,
+    0.035 * bodyScale, 0.045 * bodyScale,
+    0.025 * bodyScale, eyeMaterial
+  );
+
+  sphere(
+    group, 0.115 * bodyScale, headY + 0.015 * bodyScale,
+    0.278 * bodyScale,
+    0.035 * bodyScale, 0.045 * bodyScale,
+    0.025 * bodyScale, eyeMaterial
+  );
+
+  // Nose.
+  sphere(
+    group, 0, headY - 0.065 * bodyScale, 0.30 * bodyScale,
+    0.045 * bodyScale, 0.055 * bodyScale,
+    0.06 * bodyScale, skin
+  );
+
+  // Arms also have pivots for walking animation.
+  const leftArm = new THREE.Group();
+  leftArm.position.set(-0.51 * bodyScale, 2.00 * bodyScale, 0);
+  group.add(leftArm);
+
+  const rightArm = new THREE.Group();
+  rightArm.position.set(0.51 * bodyScale, 2.00 * bodyScale, 0);
+  group.add(rightArm);
+
+  const armMaterial = coat;
+
+  box(
+    leftArm, 0, -0.40 * bodyScale, 0,
+    0.21 * bodyScale, 0.79 * bodyScale,
+    0.23 * bodyScale, armMaterial
+  );
+
+  box(
+    rightArm, 0, -0.40 * bodyScale, 0,
+    0.21 * bodyScale, 0.79 * bodyScale,
+    0.23 * bodyScale, armMaterial
+  );
+
+  // Hands.
+  sphere(
+    leftArm, 0, -0.83 * bodyScale, 0.015,
+    0.11 * bodyScale, 0.12 * bodyScale,
+    0.11 * bodyScale, skin
+  );
+
+  sphere(
+    rightArm, 0, -0.83 * bodyScale, 0.015,
+    0.11 * bodyScale, 0.12 * bodyScale,
+    0.11 * bodyScale, skin
+  );
+
+  // Glasses.
   if (profile.glasses) {
-    const frame = materials.black;
+    const frame = makeMaterial(0x252525);
 
     for (const side of [-1, 1]) {
       const lens = new THREE.Mesh(
-        new THREE.TorusGeometry(0.105, 0.018, 6, 16),
+        new THREE.TorusGeometry(
+          0.095 * bodyScale,
+          0.014 * bodyScale,
+          6,
+          16
+        ),
         frame
       );
 
-      lens.position.set(side * 0.13, 2.58, 0.37);
+      lens.position.set(
+        side * 0.115 * bodyScale,
+        headY + 0.015 * bodyScale,
+        0.29 * bodyScale
+      );
+
       group.add(lens);
     }
 
-    addBox(
-      group,
-      0,
-      2.58,
-      0.37,
-      0.12,
-      0.025,
-      0.025,
-      frame
+    box(
+      group, 0, headY + 0.015 * bodyScale,
+      0.30 * bodyScale,
+      0.09 * bodyScale, 0.025, 0.025, frame
     );
   }
+
+  // Hats.
+  if (profile.hat || isDeputy) {
+    const hat = makeMaterial(isDeputy ? 0x263442 : 0x393a3c);
+
+    sphere(
+      group, 0, headY + 0.29 * bodyScale, 0,
+      0.34 * bodyScale, 0.10 * bodyScale,
+      0.34 * bodyScale, hat
+    );
+
+    box(
+      group, 0, headY + 0.25 * bodyScale,
+      0.22 * bodyScale,
+      0.42 * bodyScale, 0.045, 0.24, hat
+    );
+  }
+
+  // Daniel's satchel.
+  if (name.includes('daniel')) {
+    const leather = makeMaterial(0x76543b);
+
+    box(group, 0.58, 1.35, -0.08, 0.30, 0.38, 0.16, leather);
+  }
+
+  // Keep the moving parts accessible to the animation function.
+  group.userData.walkParts = {
+    leftLeg,
+    rightLeg,
+    leftArm,
+    rightArm
+  };
+
+  group.userData.walkPhase = Math.random() * Math.PI * 2;
 
   return group;
 }
@@ -2766,39 +2986,99 @@ function updateMovement(delta) {
 // RESIDENT MOVEMENT
 // ============================================================
 
+
 function updateResidents(delta) {
   for (const resident of residents) {
-    if (resident.route.length < 2) continue;
+    const group = resident.group;
+    const parts = group.userData.walkParts;
 
-    resident.wait -= delta;
+    if (!parts) continue;
 
-    if (resident.wait > 0) continue;
+    // Initialise movement animation state.
+    if (resident.walkTime === undefined) {updateResidents
+      resident.walkTime = group.userData.walkPhase || 0;
+    }
 
-    const target = resident.route[resident.routeIndex];
+    if (resident.wait === undefined) {
+      resident.wait = 0;
+    }
 
-    const direction = new THREE.Vector3(
-      target[0] - resident.group.position.x,
-      0,
-      target[1] - resident.group.position.z
-    );
+    if (resident.route.length < 2) {
+      // Gentle idle movement.
+      group.position.y = Math.sin(
+        resident.walkTime * 1.5
+      ) * 0.025;
 
-    if (direction.length() < 0.3) {
-      resident.routeIndex =
-        (resident.routeIndex + 1) % resident.route.length;
-
-      resident.wait = random(2, 7);
       continue;
     }
 
-    direction.normalize();
+    resident.wait -= delta;
 
-    resident.group.position.x += direction.x * delta * 0.45;
-    resident.group.position.z += direction.z * delta * 0.45;
+    if (resident.wait > 0) {
+      // Stop walking while waiting.
+      group.position.y = 0;
 
-    resident.group.rotation.y = Math.atan2(
-      direction.x,
-      direction.z
-    );
+      parts.leftLeg.rotation.x = 0;
+      parts.rightLeg.rotation.x = 0;
+      parts.leftArm.rotation.x = 0;
+      parts.rightArm.rotation.x = 0;
+
+      continue;
+    }
+
+    const target = resident.route[resident.routeIndex];
+
+    const dx = target[0] - group.position.x;
+    const dz = target[1] - group.position.z;
+
+    const distance = Math.sqrt(dx * dx + dz * dz);
+
+    // Reached the destination.
+    if (distance < 0.35) {
+      resident.routeIndex =
+        (resident.routeIndex + 1) % resident.route.length;
+
+      resident.wait = random(2, 6);
+
+      group.position.x = target[0];
+      group.position.z = target[1];
+
+      continue;
+    }
+
+    // Direction of travel.
+    const directionX = dx / distance;
+    const directionZ = dz / distance;
+
+    // Different residents walk at slightly different speeds.
+    const speed = resident.profile.name === 'Oliver' ||
+                  resident.profile.name === 'Maisie'
+      ? 0.85
+      : 0.65;
+
+    const movement = Math.min(speed * delta, distance);
+
+    group.position.x += directionX * movement;
+    group.position.z += directionZ * movement;
+
+    // Face the direction of travel.
+    group.rotation.y = Math.atan2(directionX, directionZ);
+
+    // Animate the legs and arms.
+    resident.walkTime += delta * 8;
+
+    const swing = Math.sin(resident.walkTime) * 0.42;
+
+    parts.leftLeg.rotation.x = swing;
+    parts.rightLeg.rotation.x = -swing;
+
+    parts.leftArm.rotation.x = -swing * 0.65;
+    parts.rightArm.rotation.x = swing * 0.65;
+
+    // Slight body movement while walking.
+    group.position.y = Math.abs(
+      Math.sin(resident.walkTime * 2)
+    ) * 0.035;
   }
 }
 
