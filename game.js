@@ -33,6 +33,15 @@ const streetLights = [];
 const discoveredClues = [];
 const journalEntries = [];
 
+function addJournalEntry(title, text) {
+  journalEntries.push({
+    title: title,
+    text: text
+  });
+
+  updateJournal();
+}
+
 const materials = {};
 
 const town = {
@@ -2231,14 +2240,4 @@ function init() {
   updateObjective();
   animate();
 }
-
-function addJournalEntry(title, text) {
-  journalEntries.push({
-    title: title,
-    text: text
-  });
-
-  updateJournal();
-}
-
 init();
