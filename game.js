@@ -1945,7 +1945,7 @@ function closeDialogue() {
 
   restoreDialogueCamera();
 }
-
+  
   // Restore mouse control after closing dialogue.
   if (started && !journalOpen) {
     renderer.domElement.requestPointerLock();
