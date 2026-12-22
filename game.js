@@ -784,13 +784,82 @@ function makeCar(x, z, colour = 0x58636a) {
 // RESIDENTS
 // ============================================================
 
-const residentLooks = [
-  { coat: 0x4a5d68, skin: 0xb98468, hair: 0x4a342a },
-  { coat: 0x6d5545, skin: 0xd1a17c, hair: 0x4a4a46 },
-  { coat: 0x455b4c, skin: 0x966b52, hair: 0x28221f },
-  { coat: 0x77716a, skin: 0xc18c6a, hair: 0x9a8a72 },
-  { coat: 0x554b68, skin: 0xb47c60, hair: 0x30221e }
-];
+const residentProfiles = {
+  'Arthur Bell': {
+    description: 'A thin, middle-aged man with round glasses',
+    coat: 0x454d48, skin: 0xc18c70, hair: 0x77746b,
+    pants: 0x292d30, hairStyle: 'short', glasses: true,
+    height: 1.0, build: 0.9, nameOpen: true, roleOpen: true
+  },
+  'Martha Ellis': {
+    description: 'A middle-aged woman with grey hair pinned up',
+    coat: 0x765047, skin: 0xd0a080, hair: 0xaaa49a,
+    pants: 0x39322f, hairStyle: 'bun', apron: 0xe0d6c3,
+    height: 0.96, build: 1.12, nameOpen: false, roleOpen: false
+  },
+  'Frank Miller': {
+    description: 'A broad man with a weathered face and a cap',
+    coat: 0x52616a, skin: 0xb98468, hair: 0x44372d,
+    pants: 0x303338, hairStyle: 'short', hat: true,
+    beard: true, height: 1.02, build: 1.22,
+    nameOpen: true, roleOpen: false
+  },
+  'Eleanor Price': {
+    description: 'A small elderly woman with silver hair',
+    coat: 0x77716a, skin: 0xc18c6a, hair: 0xc1b9a7,
+    pants: 0x514b48, hairStyle: 'bun', glasses: true,
+    height: 0.9, build: 0.88, nameOpen: false, roleOpen: false
+  },
+  'Daniel Reed': {
+    description: 'A tall man in a worn mechanic’s jacket',
+    coat: 0x394b45, skin: 0x966b52, hair: 0x28221f,
+    pants: 0x25292b, hairStyle: 'short', beard: true,
+    height: 1.12, build: 1.08, nameOpen: false, roleOpen: true
+  },
+  'Lucy Harris': {
+    description: 'A young girl with long dark hair',
+    coat: 0x9a8653, skin: 0xd3a17f, hair: 0x28221f,
+    pants: 0x424d60, hairStyle: 'ponytail',
+    height: 0.76, build: 0.75, nameOpen: false, roleOpen: false
+  },
+  'Mayor Margaret Whitmore': {
+    description: 'An elegantly dressed woman with silver-blonde hair',
+    coat: 0x573c49, skin: 0xd2a17f, hair: 0xb2a58e,
+    pants: 0x34313a, hairStyle: 'bob', glasses: false,
+    necklace: true, height: 1.0, build: 0.96,
+    nameOpen: true, roleOpen: false
+  },
+  'Deputy Thomas Hale': {
+    description: 'A square-shouldered man in a dark uniform',
+    coat: 0x344b5b, skin: 0xc18c6a, hair: 0x302923,
+    pants: 0x202c37, hairStyle: 'short', hat: true,
+    height: 1.08, build: 1.2, nameOpen: true, roleOpen: true
+  },
+  'Dr. Samuel Bennett': {
+    description: 'An older man in a pale coat with thinning grey hair',
+    coat: 0xc5c6bd, skin: 0xd1a17c, hair: 0x77736a,
+    pants: 0x41434a, hairStyle: 'receding', glasses: true,
+    height: 1.04, build: 1.0, nameOpen: true, roleOpen: true
+  },
+  'Nurse Rachel Cole': {
+    description: 'A woman with long dark auburn hair',
+    coat: 0x668b83, skin: 0x966b52, hair: 0x542b25,
+    pants: 0x3d6662, hairStyle: 'long',
+    height: 1.0, build: 0.94, nameOpen: true, roleOpen: false
+  },
+  'June Parker': {
+    description: 'A young woman with long reddish-brown hair',
+    coat: 0x8b5145, skin: 0xe0b28c, hair: 0x75432d,
+    pants: 0x393b45, hairStyle: 'long', apron: 0xe1d2b8,
+    height: 0.98, build: 0.9, nameOpen: true, roleOpen: false
+  },
+  'Oliver and Maisie': {
+    description: 'Two children standing close together',
+    coat: 0x526b83, skin: 0xd3a17f, hair: 0x6a4935,
+    pants: 0x343b4a, hairStyle: 'short',
+    height: 0.78, build: 0.76, nameOpen: false, roleOpen: false
+  }
+};
 
 
 const residentStories = {
@@ -892,40 +961,136 @@ const residentStories = {
 };
 
 function makeResident(name, role, x, z, route, dialogue, appearance = {}) {
-  const look = residentLooks[residents.length % residentLooks.length];
+  const profile = {
+    ...(residentProfiles[name] || {}),
+    ...appearance
+  };
+
   const group = new THREE.Group();
   group.position.set(x, 0, z);
 
-  const coat = material(appearance.coat || look.coat);
-  const skin = material(appearance.skin || look.skin);
-  const hair = material(appearance.hair || look.hair);
+  const coat = material(profile.coat || 0x4a5d68);
+  const skin = material(profile.skin || 0xb98468);
+  const hair = material(profile.hair || 0x30221e);
+  const pants = material(profile.pants || 0x30343a);
+
+  const height = profile.height || 1;
+  const build = profile.build || 1;
+
+  const addPersonBox = (parent, px, py, pz, w, h, d, mat) => {
+    return addBox(
+      parent, px, py * height, pz,
+      w * build, h * height, d,
+      mat
+    );
+  };
 
   // Legs.
-  const leftLeg = addBox(group, -0.14, 0.48, 0, 0.22, 0.95, 0.25, materials.darkWood);
-  const rightLeg = addBox(group, 0.14, 0.48, 0, 0.22, 0.95, 0.25, materials.darkWood);
+  const leftLeg = addPersonBox(
+    group, -0.14, 0.48, 0, 0.22, 0.95, 0.25, pants
+  );
+  const rightLeg = addPersonBox(
+    group, 0.14, 0.48, 0, 0.22, 0.95, 0.25, pants
+  );
 
   // Torso and head.
-  const torso = addBox(group, 0, 1.35, 0, 0.75, 1.05, 0.42, coat);
-  addSphere(group, 0, 2.15, 0, 0.34, skin);
+  const torso = addPersonBox(
+    group, 0, 1.35, 0, 0.75, 1.05, 0.42, coat
+  );
 
-  // Hair cap.
-  addSphere(group, 0, 2.38, -0.03, 0.36, hair);
+  addSphere(group, 0, 2.15 * height, 0, 0.34, skin);
 
-  // Long hair for characters whose appearance specifies it.
-  if (appearance.longHair) {
-    addBox(group, -0.29, 1.98, -0.02, 0.16, 0.9, 0.28, hair);
-    addBox(group, 0.29, 1.98, -0.02, 0.16, 0.9, 0.28, hair);
-    addBox(group, 0, 1.98, -0.2, 0.52, 0.9, 0.16, hair);
+  // Hair.
+  if (profile.hairStyle !== 'receding') {
+    addSphere(group, 0, 2.38 * height, -0.03, 0.36, hair);
+  } else {
+    addSphere(group, 0, 2.3 * height, -0.08, 0.3, hair);
   }
 
-  // Optional hair bun.
-  if (appearance.bun) {
-    addSphere(group, 0, 2.55, -0.3, 0.19, hair);
+  if (profile.hairStyle === 'long' || profile.hairStyle === 'bob') {
+    const length = profile.hairStyle === 'long' ? 1.0 : 0.65;
+
+    addPersonBox(group, -0.29, 1.98, -0.02, 0.16, length, 0.28, hair);
+    addPersonBox(group, 0.29, 1.98, -0.02, 0.16, length, 0.28, hair);
+    addPersonBox(group, 0, 2.0, -0.2, 0.52, length, 0.16, hair);
+  }
+
+  if (profile.hairStyle === 'bun') {
+    addSphere(group, 0, 2.55 * height, -0.3, 0.2, hair);
+    addPersonBox(group, -0.28, 1.98, -0.02, 0.14, 0.65, 0.25, hair);
+    addPersonBox(group, 0.28, 1.98, -0.02, 0.14, 0.65, 0.25, hair);
+  }
+
+  if (profile.hairStyle === 'ponytail') {
+    addSphere(group, 0.05, 2.05 * height, -0.35, 0.13, hair);
+    addPersonBox(group, 0, 1.95, -0.2, 0.42, 0.75, 0.16, hair);
+  }
+
+  // Hat.
+  if (profile.hat) {
+    addSphere(group, 0, 2.48 * height, -0.02, 0.39, coat);
+    addPersonBox(group, 0, 2.35, 0.12, 0.65, 0.08, 0.48, coat);
+  }
+
+  // Face details.
+  const eyeMat = material(0x252321);
+
+  addSphere(group, -0.12, 2.18 * height, 0.29, 0.035, eyeMat);
+  addSphere(group, 0.12, 2.18 * height, 0.29, 0.035, eyeMat);
+  addSphere(group, 0, 2.08 * height, 0.33, 0.045, skin);
+
+  // Glasses.
+  if (profile.glasses) {
+    const frame = material(0x292725);
+
+    for (const side of [-1, 1]) {
+      const lens = new THREE.Mesh(
+        new THREE.TorusGeometry(0.105, 0.018, 6, 16),
+        frame
+      );
+      lens.position.set(side * 0.12, 2.18 * height, 0.31);
+      group.add(lens);
+    }
+
+    addBox(group, 0, 2.18 * height, 0.32, 0.12, 0.025, 0.025, frame);
+  }
+
+  // Facial hair.
+  if (profile.beard) {
+    addSphere(group, 0, 1.99 * height, 0.17, 0.2, hair);
   }
 
   // Arms.
-  const leftArm = addBox(group, -0.48, 1.35, 0, 0.2, 0.95, 0.22, coat);
-  const rightArm = addBox(group, 0.48, 1.35, 0, 0.2, 0.95, 0.22, coat);
+  const leftArm = addPersonBox(
+    group, -0.48, 1.35, 0, 0.2, 0.95, 0.22, coat
+  );
+  const rightArm = addPersonBox(
+    group, 0.48, 1.35, 0, 0.2, 0.95, 0.22, coat
+  );
+
+  // Apron.
+  if (profile.apron) {
+    addPersonBox(
+      group, 0, 1.25, 0.225, 0.55, 0.85, 0.04,
+      material(profile.apron)
+    );
+  }
+
+  // Necklace.
+  if (profile.necklace) {
+    addSphere(
+      group, 0, 1.85 * height, 0.24, 0.07,
+      material(0xc4a76a, 0.35, { metalness: 0.5 })
+    );
+  }
+
+  // Give the two children separate silhouettes.
+  if (name === 'Oliver and Maisie') {
+    const companion = group.clone(true);
+    companion.position.set(0.8, 0, 0);
+    companion.scale.setScalar(0.86);
+    group.add(companion);
+  }
 
   scene.add(group);
 
@@ -950,7 +1115,14 @@ function makeResident(name, role, x, z, route, dialogue, appearance = {}) {
     homeX: x,
     homeZ: z,
 
-    // Conversation and relationship state.
+    // The player starts knowing nothing about this person.
+    knownName: false,
+    knownRole: false,
+    description: profile.description || 'An unfamiliar resident',
+    nameOpen: profile.nameOpen || false,
+    roleOpen: profile.roleOpen || false,
+    profile,
+
     trust: 0,
     conversationCount: 0,
     askedAbout: [],
@@ -960,7 +1132,9 @@ function makeResident(name, role, x, z, route, dialogue, appearance = {}) {
   residents.push(resident);
 
   const personInteraction = addInteraction(
-    x, z, 3.2, name, role,
+    x, z, 3.2,
+    resident.description,
+    'An unfamiliar person.',
     () => talkToResident(resident)
   );
 
@@ -1129,15 +1303,29 @@ function buildResidents() {
 }
 
 
+function getPersonLabel(person) {
+  return person.knownName ? person.name : person.description;
+}
+
+function getPersonTitle(person) {
+  if (!person.knownName) return person.description;
+
+  if (person.knownRole) {
+    return `${person.name} · ${person.role}`;
+  }
+
+  return person.name;
+}
+
 function talkToResident(person) {
   document.exitPointerLock();
 
   person.conversationCount++;
 
   currentMessage = {
-    title: `${person.name} · ${person.role}`,
+    title: getPersonTitle(person),
     text: person.conversationCount === 1
-      ? person.dialogue[0]
+      ? getFirstMeeting(person)
       : getOpeningLine(person),
     person
   };
@@ -1145,15 +1333,34 @@ function talkToResident(person) {
   dialogueOpen = true;
   renderDialogue();
 
-  // Existing story progression.
+  // Preserve the existing assignment progression.
   if (person.name === 'Arthur Bell' && storyStep >= 1) {
     objective = 'Speak to residents about Evelyn Shaw.';
     addJournalEntry(
       'An assignment from Arthur',
-      'Arthur Bell mentioned a woman named Evelyn Shaw. He cannot find her in the newspaper records. I should ask around town.'
+      'The editor mentioned a woman named Evelyn Shaw. I should ask around town.'
     );
     updateObjective();
   }
+}
+
+function getFirstMeeting(person) {
+  const firstMeetings = {
+    'Arthur Bell': 'You must be the new reporter. Come in. I have been expecting you.',
+    'Martha Ellis': 'Coffee? Sorry, force of habit. You look like you could use some.',
+    'Frank Miller': 'Need something? The shop is open, if that is what you are wondering.',
+    'Eleanor Price': 'You are new here. I do not believe I have seen you before.',
+    'Daniel Reed': 'Car trouble? No? Then what brings you over here?',
+    'Lucy Harris': 'Hello. Are you new? You do not look like you live around here.',
+    'Mayor Margaret Whitmore': 'Welcome to Bellwether. I hope you find your stay pleasant.',
+    'Deputy Thomas Hale': 'Evening. Everything all right?',
+    'Dr. Samuel Bennett': 'Good evening. Are you looking for the clinic?',
+    'Nurse Rachel Cole': 'Hello. Are you feeling quite all right?',
+    'June Parker': 'Hi. You look lost. Can I help?',
+    'Oliver and Maisie': 'Are you the person who has just moved here?'
+  };
+
+  return firstMeetings[person.name] || 'Hello. Can I help you?';
 }
 
 function getOpeningLine(person) {
@@ -1169,20 +1376,49 @@ function getOpeningLine(person) {
     'Dr. Samuel Bennett': 'I am between appointments. What would you like to know?',
     'Nurse Rachel Cole': 'Hello. I was wondering when you might come back.',
     'June Parker': 'Oh, good. Someone interesting to talk to.',
-    'Oliver and Maisie': 'It is the newspaper person!'
+    'Oliver and Maisie': 'It is you again!'
   };
 
   return openings[person.name] || 'What would you like to know?';
 }
 
-
 function getResidentReply(person, question) {
   const q = question.toLowerCase().trim();
   const story = person.story || {};
 
-  if (!q) return 'Sorry, I missed that. What were you asking?';
+    if (!q) return 'Sorry, I missed that. What were you asking?';
 
   const has = (...words) => words.some(word => q.includes(word));
+
+  // Identity questions.
+  if (has('your name', 'who are you', 'what is your name', 'introduce yourself')) {
+    if (person.knownName) {
+      return 'I have already told you my name.';
+    }
+
+    if (person.nameOpen) {
+      person.knownName = true;
+
+      return `My name is ${person.name}.`;
+    }
+
+    return 'Why do you want to know? We have only just met.';
+  }
+
+  // Questions about someone's occupation.
+  if (has('what do you do', 'your occupation', 'your profession', 'where do you work', 'what is your job')) {
+    if (person.knownRole) {
+      return `I told you before. ${person.role}.`;
+    }
+
+    if (person.roleOpen) {
+      person.knownRole = true;
+
+      return `I work as ${person.role.toLowerCase()}.`;
+    }
+
+    return 'I would rather not discuss my work with someone I barely know.';
+  }
 
   let topic = null;
 
@@ -1330,6 +1566,26 @@ function getResidentReply(person, question) {
     'I am not quite sure what you mean. Could you explain a little more?';
 }
 
+function respondToResident(person, question) {
+  const reply = getResidentReply(person, question);
+
+  currentMessage = {
+    title: getPersonTitle(person),
+    text: reply,
+    person
+  };
+
+  renderDialogue();
+}
+
+function discoverClue(title, text) {
+  if (discoveredClues.some(clue => clue.title === title)) return;
+
+  discoveredClues.push({ title, text });
+
+  addJournalEntry(`Clue: ${title}`, text);
+}
+
 function showMessage(title, text) {
   dialogueOpen = true;
   currentMessage = { title, text };
@@ -1367,7 +1623,7 @@ function renderDialogue() {
                 type="text"
                 maxlength="300"
                 autocomplete="off"
-                placeholder="Ask ${escapeHTML(person.name)} something..."
+                placeholder="Ask this person something..."
               >
               <button type="submit" id="conversation-send">SEND</button>
             </form>
@@ -1478,7 +1734,9 @@ function updatePrompt() {
   const item = nearestInteraction();
 
   if (item) {
-    prompt.textContent = `[ E ]  ${item.title}`;
+    prompt.textContent = `[ E ]  ${
+  item.resident ? getPersonLabel(item.resident) : item.title
+}`;
     prompt.style.display = 'block';
   } else {
     prompt.style.display = 'none';
