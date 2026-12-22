@@ -50,7 +50,7 @@ let playerPositionBeforeInterior = null;
 let insideBuilding = false;
 
 const town = {
-  playerSpeed: 5,
+  playerSpeed: 10,
   playerRadius: 0.42,
   time: 0,
   weather: 'mist',
