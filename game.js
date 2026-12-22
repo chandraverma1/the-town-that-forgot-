@@ -860,7 +860,7 @@ function buildResidents() {
     -25,
     [[-25, -25], [-22, -30], [-27, -32], [-25, -25]],
     [
-      "Coffee? Sorry, force of habit. You are the new person, aren't you?",
+      "Coffee? Sorry, force of habit. You are the new person, are you not?",
       'Everyone comes through here eventually. You learn a lot just by listening.',
       'Evelyn? I think I remember that name. Or perhaps I am thinking of someone else.'
     ]
