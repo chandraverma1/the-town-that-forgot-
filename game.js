@@ -3267,7 +3267,7 @@ scene.fog = new THREE.FogExp2(
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.4;
 
   const world = document.getElementById('game-world');
 
