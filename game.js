@@ -2437,66 +2437,7 @@ function moveCameraToResident(resident) {
     dialogueCameraFrame = null;
   }
 
-  dialogueCameraOriginal = {
-    position: camera.position.clone(),
-    quaternion: camera.quaternion.clone()
-  };
-
-  // Position the camera in front of the resident.
-  const target = resident.group.position.clone();
-
-  // The resident's forward direction.
-  const playerForward = new THREE.Vector3(
-  -Math.sin(yaw),
-  0,
-  -Math.cos(yaw)
-);
-
-const desiredPosition = camera.position.clone()
-  .add(playerForward.multiplyScalar(0.8));
-
-desiredPosition.y = 1.7;
- 
-  const lookTarget = target.clone();
-  lookTarget.y = 2.05;
-
-  const temporaryCamera = new THREE.Object3D();
-  temporaryCamera.position.copy(desiredPosition);
-  temporaryCamera.lookAt(lookTarget);
-
-  const desiredQuaternion = temporaryCamera.quaternion.clone();
-
-  const startPosition = camera.position.clone();
-  const startQuaternion = camera.quaternion.clone();
-
-  const startTime = performance.now();
-  const duration = 1000;
-
-  function animateCamera() {
-    const elapsed = performance.now() - startTime;
-    const t = clamp(elapsed / duration, 0, 1);
-    const smooth = t * t * (3 - 2 * t);
-
-    camera.position.lerpVectors(
-      startPosition,
-      desiredPosition,
-      smooth
-    );
-
-    camera.quaternion.slerpQuaternions(
-      startQuaternion,
-      desiredQuaternion,
-      smooth
-    );
-
-    if (t < 1) {
-      dialogueCameraFrame = requestAnimationFrame(animateCamera);
-    } else {
-      dialogueCameraFrame = null;
-    }
-  }
-
-  animateCamera();
+  dialogueCameraOriginal = null;
 }
 
 function restoreDialogueCamera() {
