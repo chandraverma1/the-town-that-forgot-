@@ -1426,8 +1426,14 @@ function renderDialogue() {
 
 function closeDialogue() {
   dialogueOpen = false;
+
   const panel = document.getElementById('dialogue-panel');
   if (panel) panel.style.display = 'none';
+
+  // Restore mouse control after closing dialogue.
+  if (started && !journalOpen) {
+    renderer.domElement.requestPointerLock();
+  }
 }
 
 function escapeHTML(value) {
