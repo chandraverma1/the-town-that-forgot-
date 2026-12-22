@@ -2065,9 +2065,17 @@ function setupInput() {
       flashlight.visible = flashlightOn;
     }
 
-    if (event.code === 'Enter' && dialogueOpen) {
-      closeDialogue();
-    }
+    if (
+  event.code === 'Enter' &&
+  dialogueOpen &&
+  !currentMessage?.person
+) {
+  closeDialogue();
+}
+
+if (event.code === 'Escape' && dialogueOpen) {
+  closeDialogue();
+}
   });
 
   document.addEventListener('keyup', event => {
