@@ -2562,8 +2562,6 @@ function openResidentDialogue(resident) {
     document.exitPointerLock();
   }
 
-  moveCameraToResident(resident);
-
   const firstLine = resident.introduced
     ? 'You approach ' + resident.name + '.'
     : getFirstMeeting(resident);
@@ -2604,8 +2602,6 @@ function closeDialogue() {
   if (panel) {
     panel.style.display = 'none';
   }
-
-  restoreDialogueCamera();
 }
 
 function renderDialogue() {
