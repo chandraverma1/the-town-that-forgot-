@@ -1440,14 +1440,23 @@ function escapeHTML(value) {
   })[char]);
 }
 
+
 function nearestInteraction() {
   let nearest = null;
   let best = Infinity;
 
   for (const item of interactables) {
+    const x = item.resident
+      ? item.resident.group.position.x
+      : item.x;
+
+    const z = item.resident
+      ? item.resident.group.position.z
+      : item.z;
+
     const distance = Math.hypot(
-      camera.position.x - item.x,
-      camera.position.z - item.z
+      camera.position.x - x,
+      camera.position.z - z
     );
 
     if (distance < item.radius && distance < best) {
