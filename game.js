@@ -2025,25 +2025,32 @@ function startGame() {
 }
 
 
+
 function setupInput() {
   document.addEventListener('keydown', event => {
-    const typing = event.target &&
-      (event.target.tagName === 'INPUT' ||
-       event.target.tagName === 'TEXTAREA');
-
-    // Let the conversation input handle its own typing.
-    if (typing) {
-      if (event.code === 'Escape' && dialogueOpen) {
+    // Resident conversations must never trigger gameplay controls.
+    if (dialogueOpen && currentMessage?.person) {
+      if (event.code === 'Escape') {
         event.preventDefault();
         closeDialogue();
       }
       return;
     }
 
+    const typing = event.target &&
+      (event.target.tagName === 'INPUT' ||
+       event.target.tagName === 'TEXTAREA');
+
+    if (typing) return;
+
     keys[event.code] = true;
 
-    if (event.code === 'KeyE' && !dialogueOpen) {
-      interact();
+    if (event.code === 'KeyE' && !event.repeat) {
+      if (dialogueOpen) {
+        closeDialogue();
+      } else {
+        interact();
+      }
     }
 
     if (event.code === 'KeyJ' && !event.repeat) {
@@ -2066,7 +2073,7 @@ function setupInput() {
     if (event.code === 'Escape' && dialogueOpen) {
       closeDialogue();
     }
-  });
+  }, true);
 
   document.addEventListener('keyup', event => {
     keys[event.code] = false;
