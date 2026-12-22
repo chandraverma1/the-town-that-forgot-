@@ -1052,6 +1052,7 @@ function makeResident(name, role, x, z, route, dialogue, appearance = {}) {
       );
       lens.position.set(side * 0.12, 2.18 * height, 0.31);
       group.add(lens);
+    }
 
     addBox(group, 0, 2.18 * height, 0.32, 0.12, 0.025, 0.025, frame);
   }
@@ -1945,11 +1946,6 @@ function closeDialogue() {
 
   restoreDialogueCamera();
 }
-  
-  // Restore mouse control after closing dialogue.
-  if (started && !journalOpen) {
-    renderer.domElement.requestPointerLock();
-  }
 
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, char => ({
