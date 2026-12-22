@@ -2493,7 +2493,12 @@ function restoreDialogueCamera() {
 // ============================================================
 
 function openResidentDialogue(resident) {
-  if (dialogueOpen) return;
+  if (!resident) {
+    console.error("Cannot open dialogue: resident is missing.");
+    return;
+  }
+
+  console.log("OPENING DIALOGUE WITH:", resident.name);
 
   dialogueOpen = true;
   currentResident = resident;
@@ -2504,7 +2509,7 @@ function openResidentDialogue(resident) {
   }
 
   const firstLine = resident.introduced
-    ? 'You approach ' + resident.name + '.'
+    ? "You approach " + resident.name + "."
     : getFirstMeeting(resident);
 
   currentMessage = {
@@ -2709,32 +2714,36 @@ function nearestInteraction() {
 }
 
 function interact() {
+  if (dialogueOpen || journalOpen) return;
+
   const item = nearestInteraction();
 
   if (!item) return;
 
-  if (item.type === 'resident') {
+  console.log("INTERACTION DETECTED:", item.type, item.name);
+
+  if (item.type === "resident") {
+    if (!item.resident) {
+      console.error("Resident interaction has no resident object:", item);
+      return;
+    }
+
     openResidentDialogue(item.resident);
     return;
   }
 
-  if (item.type === 'building') {
+  if (item.type === "building") {
     enterBuilding(item.name);
     return;
   }
 
-  if (item.type === 'exit') {
+  if (item.type === "exit") {
     exitBuilding();
     return;
   }
 
-  if (item.type === 'clue') {
-    discoverClue(
-      item.clueId,
-      item.title,
-      item.text
-    );
-
+  if (item.type === "clue") {
+    discoverClue(item.clueId, item.title, item.text);
     item.radius = 0;
     return;
   }
