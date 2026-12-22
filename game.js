@@ -1542,348 +1542,283 @@ function setupFlashlight() {
 // ============================================================
 
 
+
 function makeResidentModel(profile) {
   const group = new THREE.Group();
 
-  // Materials.
   const skin = makeMaterial(profile.skin || 0xb58b72);
   const coat = makeMaterial(profile.coat || 0x45464b);
   const trousers = makeMaterial(profile.trousers || 0x303238);
   const hair = makeMaterial(profile.hair || 0x4a3b32);
   const shoes = materials.black;
-  const dark = materials.black;
 
-  const name = profile.name.toLowerCase();
+  const shirt = makeMaterial(profile.shirt || 0x77716a);
 
-  const isChild =
-    name === 'oliver' ||
-    name === 'maisie';
-
-  const isWoman =
-    name.includes('martha') ||
-    name.includes('eleanor') ||
-    name.includes('lucy') ||
-    name.includes('margaret') ||
-    name.includes('rachel') ||
-    name.includes('june') ||
-    name === 'maisie';
-
-  const isDoctor = name.includes('bennett');
-  const isNurse = name.includes('rachel');
-  const isDeputy = name.includes('thomas');
-  const isMayor = name.includes('margaret');
-  const isTeacher = name.includes('eleanor');
-  const isDinerWorker =
-    name.includes('martha') ||
-    name.includes('lucy') ||
-    name.includes('june');
-
-  const height = isChild ? 0.78 : 1;
-
-  // Small helper for adding properly positioned 3D parts.
-  function box(parent, x, y, z, w, h, d, material) {
-    const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(w, h, d),
-      material
-    );
-
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    parent.add(mesh);
-    return mesh;
+  const residentDetails = {
+  'Arthur Bell': {
+    shirt: 0x777b78,
+    coat: 0x343b43,
+    trousers: 0x292c32
+  },
+  'Martha Ellis': {
+    shirt: 0x8d7770,
+    coat: 0x61504d,
+    trousers: 0x39343a
+  },
+  'Frank Miller': {
+    shirt: 0x777d69,
+    coat: 0x454b43,
+    trousers: 0x30332d
+  },
+  'Eleanor Price': {
+    shirt: 0x9a8b78,
+    coat: 0x55505a,
+    trousers: 0x39343b
+  },
+  'Daniel Reed': {
+    shirt: 0x687d8b,
+    coat: 0x394d5c,
+    trousers: 0x292f39
+  },
+  'Lucy Harris': {
+    shirt: 0xa28c80,
+    coat: 0x685b65,
+    trousers: 0x37313c
+  },
+  'Mayor Margaret Whitmore': {
+    shirt: 0xaaa18d,
+    coat: 0x343c50,
+    trousers: 0x292e3d
+  },
+  'Deputy Thomas Hale': {
+    shirt: 0x777f88,
+    coat: 0x303b49,
+    trousers: 0x252b34
+  },
+  'Dr. Samuel Bennett': {
+    shirt: 0xb2b1a8,
+    coat: 0x777c79,
+    trousers: 0x41454a
+  },
+  'Nurse Rachel Cole': {
+    shirt: 0xc0c3bd,
+    coat: 0x647b80,
+    trousers: 0x3d5055
+  },
+  'June Parker': {
+    shirt: 0x9a8173,
+    coat: 0x65505a,
+    trousers: 0x39313a
+  },
+  'Oliver': {
+    shirt: 0x9b997f,
+    coat: 0x555c48,
+    trousers: 0x373b30
+  },
+  'Maisie': {
+    shirt: 0xa68b87,
+    coat: 0x735c68,
+    trousers: 0x40333e
   }
+};
 
-  function sphere(parent, x, y, z, sx, sy, sz, material) {
-    const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 16, 12),
-      material
-    );
+const individual = residentDetails[profile.name];
 
-    mesh.position.set(x, y, z);
-    mesh.scale.set(sx, sy, sz);
-    mesh.castShadow = true;
-    parent.add(mesh);
-    return mesh;
-  }
+if (individual) {
+  // Apply each resident's individual clothing colours.
+  coat.color.setHex(individual.coat);
+  trousers.color.setHex(individual.trousers);
+  shirt.color.setHex(individual.shirt);
+}
+  
+  const dark = makeMaterial(0x25272b);
+  const eye = makeMaterial(0x171717);
+  const detail = makeMaterial(0xaaa092);
 
   // Body proportions.
-  const bodyScale = height;
-
-  // Legs are separate pivot groups so they can swing.
-  const leftLeg = new THREE.Group();
-  leftLeg.position.set(-0.17 * bodyScale, 1.02 * bodyScale, 0);
-  group.add(leftLeg);
-
-  const rightLeg = new THREE.Group();
-  rightLeg.position.set(0.17 * bodyScale, 1.02 * bodyScale, 0);
-  group.add(rightLeg);
-
-  const legHeight = 0.88 * bodyScale;
-
-  box(
-    leftLeg, 0, -legHeight / 2, 0,
-    0.24 * bodyScale, legHeight, 0.29 * bodyScale,
-    trousers
-  );
-
-  box(
-    rightLeg, 0, -legHeight / 2, 0,
-    0.24 * bodyScale, legHeight, 0.29 * bodyScale,
-    trousers
-  );
-
-  // Shoes.
-  box(
-    leftLeg, 0, -legHeight + 0.04, 0.10,
-    0.29 * bodyScale, 0.17 * bodyScale, 0.43 * bodyScale,
-    shoes
-  );
-
-  box(
-    rightLeg, 0, -legHeight + 0.04, 0.10,
-    0.29 * bodyScale, 0.17 * bodyScale, 0.43 * bodyScale,
-    shoes
-  );
-
-  // Torso.
-  const torsoWidth = isChild ? 0.75 : 0.88;
-  const torsoHeight = isChild ? 0.85 : 1.05;
-
-  box(
-    group,
-    0,
-    1.62 * bodyScale,
-    0,
-    torsoWidth * bodyScale,
-    torsoHeight * bodyScale,
-    0.43 * bodyScale,
+  const torso = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.39, 0.55, 5, 10),
     coat
   );
+  torso.position.y = 1.55;
+  group.add(torso);
 
-  // Doctor's white coat details.
-  if (isDoctor) {
-    const shirt = makeMaterial(0xe5e1d7);
-
-    box(group, 0, 1.64, 0.225, 0.20, 0.91, 0.025, shirt);
-    box(group, -0.25, 1.55, 0.232, 0.17, 0.20, 0.025, shirt);
-  }
-
-  // Nurse's uniform details.
-  if (isNurse) {
-    const collar = makeMaterial(0xd8e4e5);
-    box(group, 0, 2.02, 0.23, 0.34, 0.10, 0.025, collar);
-  }
-
-  // Diner apron.
-  if (isDinerWorker) {
-    const apron = makeMaterial(0xc6b9a5);
-
-    box(group, 0, 1.49, 0.235, 0.48, 0.69, 0.035, apron);
-    box(group, 0, 1.84, 0.26, 0.48, 0.09, 0.035, apron);
-  }
-
-  // Mayor's scarf.
-  if (isMayor) {
-    const scarf = makeMaterial(0x8d6b55);
-
-    box(group, 0, 2.08, 0.02, 0.28, 0.16, 0.48, scarf);
-    box(group, 0.13, 1.91, 0.23, 0.11, 0.45, 0.06, scarf);
-  }
-
-  // Deputy uniform badge.
-  if (isDeputy) {
-    const badge = makeMaterial(0xc3a45e);
-
-    const badgeMesh = new THREE.Mesh(
-      new THREE.CircleGeometry(0.085, 12),
-      badge
-    );
-
-    badgeMesh.position.set(-0.23, 1.83, 0.23);
-    group.add(badgeMesh);
-  }
+  // Shirt visible at the collar.
+  const collar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.18, 0.2, 10),
+    shirt
+  );
+  collar.position.set(0, 2.02, 0);
+  group.add(collar);
 
   // Neck.
-  box(
-    group, 0, 2.20 * bodyScale, 0,
-    0.18 * bodyScale, 0.25 * bodyScale, 0.18 * bodyScale,
+  const neck = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.105, 0.12, 0.22, 10),
     skin
   );
+  neck.position.y = 2.18;
+  group.add(neck);
 
   // Head.
-  const headY = 2.55 * bodyScale;
-
-  sphere(
-    group, 0, headY, 0,
-    0.31 * bodyScale,
-    0.39 * bodyScale,
-    0.30 * bodyScale,
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.31, 20, 16),
     skin
   );
+  head.scale.set(0.88, 1.15, 0.92);
+  head.position.y = 2.52;
+  group.add(head);
 
-  // Hair cap.
+  // Hair.
   if (profile.hairStyle !== 'bald') {
-    sphere(
-      group, 0, headY + 0.20 * bodyScale, -0.045,
-      0.32 * bodyScale,
-      0.20 * bodyScale,
-      0.31 * bodyScale,
+    const hairCap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32, 16, 12),
       hair
     );
+    hairCap.scale.set(1, 0.62, 1);
+    hairCap.position.set(0, 2.72, -0.025);
+    group.add(hairCap);
 
-    // Hair at the back of the head.
-    sphere(
-      group, 0, headY - 0.03 * bodyScale, -0.21 * bodyScale,
-      0.29 * bodyScale,
-      0.31 * bodyScale,
-      0.13 * bodyScale,
-      hair
-    );
-
-    // Front fringe.
-    box(
-      group, 0, headY + 0.09 * bodyScale, 0.255 * bodyScale,
-      0.48 * bodyScale,
-      0.13 * bodyScale,
-      0.08 * bodyScale,
-      hair
-    );
-  }
-
-  // Eleanor's bun.
-  if (isTeacher) {
-    sphere(
-      group, 0, headY + 0.15, -0.30,
-      0.15, 0.17, 0.15,
-      hair
-    );
+    if (profile.hairStyle === 'long') {
+      const backHair = new THREE.Mesh(
+        new THREE.SphereGeometry(0.29, 12, 10),
+        hair
+      );
+      backHair.scale.set(1, 1.5, 0.65);
+      backHair.position.set(0, 2.48, -0.2);
+      group.add(backHair);
+    }
   }
 
   // Eyes.
-  const eyeMaterial = makeMaterial(0x252321);
-
-  sphere(
-    group, -0.115 * bodyScale, headY + 0.015 * bodyScale,
-    0.278 * bodyScale,
-    0.035 * bodyScale, 0.045 * bodyScale,
-    0.025 * bodyScale, eyeMaterial
-  );
-
-  sphere(
-    group, 0.115 * bodyScale, headY + 0.015 * bodyScale,
-    0.278 * bodyScale,
-    0.035 * bodyScale, 0.045 * bodyScale,
-    0.025 * bodyScale, eyeMaterial
-  );
+  for (const side of [-1, 1]) {
+    const eyeMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.035, 10, 8),
+      eye
+    );
+    eyeMesh.position.set(side * 0.105, 2.55, 0.265);
+    group.add(eyeMesh);
+  }
 
   // Nose.
-  sphere(
-    group, 0, headY - 0.065 * bodyScale, 0.30 * bodyScale,
-    0.045 * bodyScale, 0.055 * bodyScale,
-    0.06 * bodyScale, skin
+  const nose = new THREE.Mesh(
+    new THREE.SphereGeometry(0.045, 10, 8),
+    skin
   );
+  nose.scale.set(0.75, 1.25, 1);
+  nose.position.set(0, 2.47, 0.29);
+  group.add(nose);
 
-  // Arms also have pivots for walking animation.
+  // Mouth.
+  const mouth = new THREE.Mesh(
+    new THREE.BoxGeometry(0.1, 0.018, 0.02),
+    dark
+  );
+  mouth.position.set(0, 2.39, 0.285);
+  group.add(mouth);
+
+  // Legs with separate pivots for walking.
+  const leftLeg = new THREE.Group();
+  leftLeg.position.set(-0.17, 1.05, 0);
+  group.add(leftLeg);
+
+  const rightLeg = new THREE.Group();
+  rightLeg.position.set(0.17, 1.05, 0);
+  group.add(rightLeg);
+
+  for (const leg of [leftLeg, rightLeg]) {
+    const legMesh = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.13, 0.52, 4, 8),
+      trousers
+    );
+    legMesh.position.y = -0.35;
+    leg.add(legMesh);
+
+    const shoe = new THREE.Mesh(
+      new THREE.BoxGeometry(0.25, 0.13, 0.4),
+      shoes
+    );
+    shoe.position.set(0, -0.88, 0.07);
+    leg.add(shoe);
+  }
+
+  // Arms with separate pivots.
   const leftArm = new THREE.Group();
-  leftArm.position.set(-0.51 * bodyScale, 2.00 * bodyScale, 0);
+  leftArm.position.set(-0.43, 1.9, 0);
   group.add(leftArm);
 
   const rightArm = new THREE.Group();
-  rightArm.position.set(0.51 * bodyScale, 2.00 * bodyScale, 0);
+  rightArm.position.set(0.43, 1.9, 0);
   group.add(rightArm);
 
-  const armMaterial = coat;
+  for (const arm of [leftArm, rightArm]) {
+    const sleeve = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.105, 0.48, 4, 8),
+      coat
+    );
+    sleeve.position.y = -0.32;
+    arm.add(sleeve);
 
-  box(
-    leftArm, 0, -0.40 * bodyScale, 0,
-    0.21 * bodyScale, 0.79 * bodyScale,
-    0.23 * bodyScale, armMaterial
-  );
+    const hand = new THREE.Mesh(
+      new THREE.SphereGeometry(0.105, 10, 8),
+      skin
+    );
+    hand.position.y = -0.68;
+    arm.add(hand);
+  }
 
-  box(
-    rightArm, 0, -0.40 * bodyScale, 0,
-    0.21 * bodyScale, 0.79 * bodyScale,
-    0.23 * bodyScale, armMaterial
-  );
+  // Coat buttons.
+  for (let i = 0; i < 3; i++) {
+    const button = new THREE.Mesh(
+      new THREE.SphereGeometry(0.025, 8, 6),
+      detail
+    );
+    button.position.set(0.08, 1.78 - i * 0.16, 0.365);
+    group.add(button);
+  }
 
-  // Hands.
-  sphere(
-    leftArm, 0, -0.83 * bodyScale, 0.015,
-    0.11 * bodyScale, 0.12 * bodyScale,
-    0.11 * bodyScale, skin
-  );
-
-  sphere(
-    rightArm, 0, -0.83 * bodyScale, 0.015,
-    0.11 * bodyScale, 0.12 * bodyScale,
-    0.11 * bodyScale, skin
-  );
-
-  // Glasses.
+  // Optional glasses.
   if (profile.glasses) {
-    const frame = makeMaterial(0x252525);
-
     for (const side of [-1, 1]) {
-      const lens = new THREE.Mesh(
-        new THREE.TorusGeometry(
-          0.095 * bodyScale,
-          0.014 * bodyScale,
-          6,
-          16
-        ),
-        frame
+      const frame = new THREE.Mesh(
+        new THREE.TorusGeometry(0.075, 0.012, 6, 16),
+        dark
       );
-
-      lens.position.set(
-        side * 0.115 * bodyScale,
-        headY + 0.015 * bodyScale,
-        0.29 * bodyScale
-      );
-
-      group.add(lens);
+      frame.position.set(side * 0.105, 2.55, 0.285);
+      group.add(frame);
     }
 
-    box(
-      group, 0, headY + 0.015 * bodyScale,
-      0.30 * bodyScale,
-      0.09 * bodyScale, 0.025, 0.025, frame
+    const bridge = new THREE.Mesh(
+      new THREE.BoxGeometry(0.09, 0.012, 0.015),
+      dark
     );
+    bridge.position.set(0, 2.55, 0.29);
+    group.add(bridge);
   }
 
-  // Hats.
-  if (profile.hat || isDeputy) {
-    const hat = makeMaterial(isDeputy ? 0x263442 : 0x393a3c);
-
-    sphere(
-      group, 0, headY + 0.29 * bodyScale, 0,
-      0.34 * bodyScale, 0.10 * bodyScale,
-      0.34 * bodyScale, hat
+  // Optional hat.
+  if (profile.hat) {
+    const hat = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.25, 0.27, 0.17, 16),
+      dark
     );
+    hat.position.y = 2.86;
+    group.add(hat);
 
-    box(
-      group, 0, headY + 0.25 * bodyScale,
-      0.22 * bodyScale,
-      0.42 * bodyScale, 0.045, 0.24, hat
+    const brim = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.34, 0.34, 0.035, 16),
+      dark
     );
+    brim.position.y = 2.77;
+    group.add(brim);
   }
 
-  // Daniel's satchel.
-  if (name.includes('daniel')) {
-    const leather = makeMaterial(0x76543b);
-
-    box(group, 0.58, 1.35, -0.08, 0.30, 0.38, 0.16, leather);
-  }
-
-  // Keep the moving parts accessible to the animation function.
+  // Store limb pivots for walking animation.
   group.userData.walkParts = {
     leftLeg,
     rightLeg,
     leftArm,
     rightArm
   };
-
-  group.userData.walkPhase = Math.random() * Math.PI * 2;
 
   return group;
 }
@@ -2495,9 +2430,11 @@ function getResidentTitle(resident) {
 // DIALOGUE CAMERA
 // ============================================================
 
+
 function moveCameraToResident(resident) {
   if (dialogueCameraFrame) {
     cancelAnimationFrame(dialogueCameraFrame);
+    dialogueCameraFrame = null;
   }
 
   dialogueCameraOriginal = {
@@ -2505,33 +2442,33 @@ function moveCameraToResident(resident) {
     quaternion: camera.quaternion.clone()
   };
 
+  // Position the camera in front of the resident.
   const target = resident.group.position.clone();
-  const direction = new THREE.Vector3(
-    Math.sin(yaw),
-    0,
-    -Math.cos(yaw)
-  );
 
-  const desiredPosition = target.clone().add(
-    direction.multiplyScalar(2.5)
-  );
+  // The resident's forward direction.
+  const residentForward = new THREE.Vector3(0, 0, 1);
+  residentForward.applyQuaternion(resident.group.quaternion);
 
-  desiredPosition.y = 2.1;
+  // Stand slightly in front of them, looking towards their face.
+  const desiredPosition = target.clone()
+    .add(residentForward.clone().multiplyScalar(3.2));
+
+  desiredPosition.y = 1.75;
 
   const lookTarget = target.clone();
-  lookTarget.y = 2.3;
-
-  const desiredQuaternion = new THREE.Quaternion();
+  lookTarget.y = 2.05;
 
   const temporaryCamera = new THREE.Object3D();
   temporaryCamera.position.copy(desiredPosition);
   temporaryCamera.lookAt(lookTarget);
-  desiredQuaternion.copy(temporaryCamera.quaternion);
+
+  const desiredQuaternion = temporaryCamera.quaternion.clone();
 
   const startPosition = camera.position.clone();
   const startQuaternion = camera.quaternion.clone();
+
   const startTime = performance.now();
-  const duration = 450;
+  const duration = 1000;
 
   function animateCamera() {
     const elapsed = performance.now() - startTime;
@@ -2987,98 +2924,68 @@ function updateMovement(delta) {
 // ============================================================
 
 
+
 function updateResidents(delta) {
+  if (dialogueOpen) return;
+
   for (const resident of residents) {
-    const group = resident.group;
-    const parts = group.userData.walkParts;
+    const parts = resident.group.userData.walkParts;
 
-    if (!parts) continue;
-
-    // Initialise movement animation state.
-    if (resident.walkTime === undefined) {updateResidents
-      resident.walkTime = group.userData.walkPhase || 0;
-    }
-
-    if (resident.wait === undefined) {
-      resident.wait = 0;
-    }
-
-    if (resident.route.length < 2) {
-      // Gentle idle movement.
-      group.position.y = Math.sin(
-        resident.walkTime * 1.5
-      ) * 0.025;
-
-      continue;
-    }
+    if (resident.route.length < 2) continue;
 
     resident.wait -= delta;
 
     if (resident.wait > 0) {
-      // Stop walking while waiting.
-      group.position.y = 0;
-
-      parts.leftLeg.rotation.x = 0;
-      parts.rightLeg.rotation.x = 0;
-      parts.leftArm.rotation.x = 0;
-      parts.rightArm.rotation.x = 0;
-
+      // Return limbs to their resting position.
+      if (parts) {
+        parts.leftLeg.rotation.x *= 0.85;
+        parts.rightLeg.rotation.x *= 0.85;
+        parts.leftArm.rotation.x *= 0.85;
+        parts.rightArm.rotation.x *= 0.85;
+      }
       continue;
     }
 
     const target = resident.route[resident.routeIndex];
 
-    const dx = target[0] - group.position.x;
-    const dz = target[1] - group.position.z;
+    const direction = new THREE.Vector3(
+      target[0] - resident.group.position.x,
+      0,
+      target[1] - resident.group.position.z
+    );
 
-    const distance = Math.sqrt(dx * dx + dz * dz);
-
-    // Reached the destination.
-    if (distance < 0.35) {
+    if (direction.length() < 0.3) {
       resident.routeIndex =
         (resident.routeIndex + 1) % resident.route.length;
 
-      resident.wait = random(2, 6);
-
-      group.position.x = target[0];
-      group.position.z = target[1];
-
+      resident.wait = random(2, 7);
       continue;
     }
 
-    // Direction of travel.
-    const directionX = dx / distance;
-    const directionZ = dz / distance;
+    direction.normalize();
 
-    // Different residents walk at slightly different speeds.
-    const speed = resident.profile.name === 'Oliver' ||
-                  resident.profile.name === 'Maisie'
-      ? 0.85
-      : 0.65;
+    resident.group.position.x += direction.x * delta * 0.45;
+    resident.group.position.z += direction.z * delta * 0.45;
 
-    const movement = Math.min(speed * delta, distance);
+    resident.group.rotation.y = Math.atan2(
+      direction.x,
+      direction.z
+    );
 
-    group.position.x += directionX * movement;
-    group.position.z += directionZ * movement;
+    // Swing arms and legs in opposite directions.
+    if (parts) {
+      const swing = Math.sin(performance.now() * 0.008) * 0.45;
 
-    // Face the direction of travel.
-    group.rotation.y = Math.atan2(directionX, directionZ);
+      parts.leftLeg.rotation.x = swing;
+      parts.rightLeg.rotation.x = -swing;
 
-    // Animate the legs and arms.
-    resident.walkTime += delta * 8;
+      parts.leftArm.rotation.x = -swing * 0.7;
+      parts.rightArm.rotation.x = swing * 0.7;
+    }
 
-    const swing = Math.sin(resident.walkTime) * 0.42;
-
-    parts.leftLeg.rotation.x = swing;
-    parts.rightLeg.rotation.x = -swing;
-
-    parts.leftArm.rotation.x = -swing * 0.65;
-    parts.rightArm.rotation.x = swing * 0.65;
-
-    // Slight body movement while walking.
-    group.position.y = Math.abs(
-      Math.sin(resident.walkTime * 2)
-    ) * 0.035;
+    // Subtle body movement while walking.
+    resident.group.position.y =
+      Math.abs(Math.sin(performance.now() * 0.008)) * 0.035;
   }
 }
 
