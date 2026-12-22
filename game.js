@@ -3215,12 +3215,11 @@ function startGame() {
 
   scene = new THREE.Scene();
 
-  scene.background = new THREE.Color(0x11151b);
-
-  scene.fog = new THREE.FogExp2(
-    0x11151b,
-    0.009
-  );
+scene.background = new THREE.Color(0x252d3a);
+scene.fog = new THREE.FogExp2(
+  0x303846,
+  0.003
+);
 
   // ----------------------------------------------------------
   // CAMERA
@@ -3283,9 +3282,9 @@ function startGame() {
   // ----------------------------------------------------------
 
   const ambient = new THREE.HemisphereLight(
-    0x8290a5,
-    0x25201c,
-    0.45
+    0xbac9df,
+    0x625b50,
+    0.25
   );
 
   scene.add(ambient);
@@ -3295,32 +3294,32 @@ function startGame() {
   // ----------------------------------------------------------
 
   const moonlight = new THREE.DirectionalLight(
-    0x71839b,
-    0.65
-  );
+  0xc5d5ed,
+  1.2
+);
 
-  moonlight.position.set(
-    -35,
-    55,
-    20
-  );
+moonlight.position.set(
+  -35,
+  55,
+  20
+);
 
-  moonlight.castShadow = true;
+moonlight.castShadow = true;
 
-  moonlight.shadow.mapSize.width = 2048;
-  moonlight.shadow.mapSize.height = 2048;
+moonlight.shadow.mapSize.width = 2048;
+moonlight.shadow.mapSize.height = 2048;
 
-  moonlight.shadow.camera.left = -100;
-  moonlight.shadow.camera.right = 100;
-  moonlight.shadow.camera.top = 100;
-  moonlight.shadow.camera.bottom = -100;
+moonlight.shadow.camera.left = -100;
+moonlight.shadow.camera.right = 100;
+moonlight.shadow.camera.top = 100;
+moonlight.shadow.camera.bottom = -100;
 
-  moonlight.shadow.camera.near = 1;
-  moonlight.shadow.camera.far = 180;
+moonlight.shadow.camera.near = 1;
+moonlight.shadow.camera.far = 180;
 
-  moonlight.shadow.bias = -0.0002;
+moonlight.shadow.bias = -0.0002;
 
-  scene.add(moonlight);
+scene.add(moonlight);
 
   // ----------------------------------------------------------
   // FLASHLIGHT
