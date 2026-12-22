@@ -904,39 +904,40 @@ button {
 #dialogue-panel {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: 10000;
   display: none;
   align-items: flex-end;
   justify-content: center;
   padding: 30px;
   background: linear-gradient(
     to bottom,
-    transparent 35%,
-    rgba(5, 8, 13, 0.82) 100%
+    transparent 20%,
+    rgba(5, 8, 13, 0.88) 100%
   );
 }
 
-.dialogue-inner {
+.dialogue-box {
   width: min(850px, 100%);
   padding: 30px;
-  background: rgba(17, 20, 27, 0.97);
+  background: rgba(17, 20, 27, 0.98);
   border: 1px solid #77694f;
   box-shadow: 0 0 35px #0009;
   text-align: left;
 }
 
-.dialogue-title {
-  margin-bottom: 18px;
+#dialogue-title {
+  margin: 0 0 18px;
   color: #d9bd8c;
   font-family: Georgia, serif;
   font-size: 22px;
 }
 
-.dialogue-text {
+#dialogue-text {
   color: #e4ded2;
   font-family: Georgia, serif;
   font-size: 17px;
   line-height: 1.8;
+  white-space: pre-line;
 }
 
 #conversation-form {
@@ -991,15 +992,15 @@ button {
     padding: 12px;
   }
 
-  .dialogue-inner {
+  .dialogue-box {
     padding: 20px;
   }
 
-  .dialogue-title {
+  #dialogue-title {
     font-size: 19px;
   }
 
-  .dialogue-text {
+  #dialogue-text {
     font-size: 15px;
   }
 
