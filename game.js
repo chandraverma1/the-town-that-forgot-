@@ -9,6 +9,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const game = document.getElementById('game');
 
 let scene, camera, renderer, clock;
+let dialogueCameraOriginal = null;
+let dialogueCameraFrame = null;
 let flashlight;
 let started = false;
 let pointerLocked = false;
@@ -1317,29 +1319,163 @@ function getPersonTitle(person) {
   return person.name;
 }
 
+function moveCameraForDialogue(person) {
+  if (dialogueCameraFrame) {
+    cancelAnimationFrame(dialogueCameraFrame);
+  }
+
+  // Save the player's original camera position and orientation.
+  dialogueCameraOriginal = {
+    position: camera.position.clone(),
+    quaternion: camera.quaternion.clone()
+  };
+
+  const residentPosition = person.group.position;
+
+  // Position the camera in front of the resident.
+  const direction = new THREE.Vector3(
+    camera.position.x - residentPosition.x,
+    0,
+    camera.position.z - residentPosition.z
+  ).normalize();
+
+  const targetPosition = new THREE.Vector3(
+    residentPosition.x + direction.x * 2.3,
+    residentPosition.y + 1.65,
+    residentPosition.z + direction.z * 2.3
+  );
+
+  const lookTarget = new THREE.Vector3(
+    residentPosition.x,
+    residentPosition.y + 1.65,
+    residentPosition.z
+  );
+
+  const lookObject = new THREE.Object3D();
+  lookObject.position.copy(targetPosition);
+  lookObject.lookAt(lookTarget);
+
+  const targetQuaternion = lookObject.quaternion.clone();
+
+  animateDialogueCamera(
+    targetPosition,
+    targetQuaternion,
+    650
+  );
+}
+
+function restoreDialogueCamera() {
+  if (!dialogueCameraOriginal) return;
+
+  if (dialogueCameraFrame) {
+    cancelAnimationFrame(dialogueCameraFrame);
+  }
+
+  const originalPosition = dialogueCameraOriginal.position.clone();
+  const originalQuaternion = dialogueCameraOriginal.quaternion.clone();
+
+  animateDialogueCamera(
+    originalPosition,
+    originalQuaternion,
+    450,
+    () => {
+      dialogueCameraOriginal = null;
+
+      if (started && !journalOpen) {
+        renderer.domElement.requestPointerLock();
+      }
+    }
+  );
+}
+
+function animateDialogueCamera(targetPosition, targetQuaternion, duration, onComplete) {
+  if (dialogueCameraFrame) {
+    cancelAnimationFrame(dialogueCameraFrame);
+  }
+
+  const startPosition = camera.position.clone();
+  const startQuaternion = camera.quaternion.clone();
+  const startTime = performance.now();
+
+  function animateCamera(now) {
+    const progress = Math.min((now - startTime) / duration, 1);
+
+    // Smooth ease-in/ease-out.
+    const eased = progress * progress * (3 - 2 * progress);
+
+    camera.position.lerpVectors(
+      startPosition,
+      targetPosition,
+      eased
+    );
+
+    camera.quaternion.slerpQuaternions(
+      startQuaternion,
+      targetQuaternion,
+      eased
+    );
+
+    if (progress < 1) {
+      dialogueCameraFrame = requestAnimationFrame(animateCamera);
+    } else {
+      dialogueCameraFrame = null;
+
+      if (onComplete) onComplete();
+    }
+  }
+
+  dialogueCameraFrame = requestAnimationFrame(animateCamera);
+}
+
 function talkToResident(person) {
   document.exitPointerLock();
 
   person.conversationCount++;
 
+  const firstMeeting = person.conversationCount === 1;
+  const opening = firstMeeting
+    ? getFirstMeeting(person)
+    : getOpeningLine(person);
+
+  // Some residents introduce themselves during the first conversation.
+  const introductions = {
+    'Arthur Bell': false,
+    'Martha Ellis': false,
+    'Frank Miller': false,
+    'Eleanor Price': false,
+    'Daniel Reed': false,
+    'Lucy Harris': false,
+    'Mayor Margaret Whitmore': true,
+    'Deputy Thomas Hale': true,
+    'Dr. Samuel Bennett': true,
+    'Nurse Rachel Cole': true,
+    'June Parker': true,
+    'Oliver and Maisie': false
+  };
+
+  if (firstMeeting && introductions[person.name]) {
+    person.knownName = true;
+  }
+
   currentMessage = {
     title: getPersonTitle(person),
-    text: person.conversationCount === 1
-      ? getFirstMeeting(person)
-      : getOpeningLine(person),
+    text: opening,
     person
   };
 
   dialogueOpen = true;
+
+  moveCameraForDialogue(person);
   renderDialogue();
 
-  // Preserve the existing assignment progression.
   if (person.name === 'Arthur Bell' && storyStep >= 1) {
     objective = 'Speak to residents about Evelyn Shaw.';
+
     addJournalEntry(
       'An assignment from Arthur',
       'The editor mentioned a woman named Evelyn Shaw. I should ask around town.'
     );
+
     updateObjective();
   }
 }
@@ -1383,38 +1519,67 @@ function getOpeningLine(person) {
 }
 
 function getResidentReply(person, question) {
-  const q = question.toLowerCase().trim();
+  const q = question
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    .replace(/[^\w\s-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
   const story = person.story || {};
 
-    if (!q) return 'Sorry, I missed that. What were you asking?';
+  if (!q) return 'Sorry, I missed that. What were you asking?';
+
+  if (!person.conversationContext) {
+    person.conversationContext = {
+      lastTopic: null,
+      lastQuestion: '',
+      lastReply: ''
+    };
+  }
+
+  const context = person.conversationContext;
 
   const has = (...words) => words.some(word => q.includes(word));
 
-  // Identity questions.
-  if (has('your name', 'who are you', 'what is your name', 'introduce yourself')) {
-    if (person.knownName) {
-      return 'I have already told you my name.';
-    }
+  const followUp = has(
+    'why', 'how', 'when', 'where', 'who', 'what happened',
+    'what do you mean', 'tell me more', 'go on',
+    'explain', 'really', 'are you sure', 'and then',
+    'what else', 'can you explain', 'how do you know'
+  );
 
-    if (person.nameOpen) {
+  // Identity.
+  if (has(
+    'your name', 'who are you', 'what is your name',
+    'whats your name', 'introduce yourself',
+    'may i know your name', 'who am i talking to'
+  )) {
+    if (!person.knownName && (person.nameOpen || person.trust >= 1)) {
       person.knownName = true;
-
       return `My name is ${person.name}.`;
     }
 
-    return 'Why do you want to know? We have only just met.';
-  }
-
-  // Questions about someone's occupation.
-  if (has('what do you do', 'your occupation', 'your profession', 'where do you work', 'what is your job')) {
-    if (person.knownRole) {
-      return `I told you before. ${person.role}.`;
+    if (person.knownName) {
+      return `I told you before. My name is ${person.name}.`;
     }
 
-    if (person.roleOpen) {
-      person.knownRole = true;
+    return 'I do not usually give my name to people I have only just met.';
+  }
 
+  // Occupation.
+  if (has(
+    'what do you do', 'your occupation', 'your profession',
+    'where do you work', 'what is your job',
+    'what is your role', 'what is your position'
+  )) {
+    if (!person.knownRole && person.roleOpen) {
+      person.knownRole = true;
       return `I work as ${person.role.toLowerCase()}.`;
+    }
+
+    if (person.knownRole) {
+      return `As I mentioned, I am ${person.role.toLowerCase()}.`;
     }
 
     return 'I would rather not discuss my work with someone I barely know.';
@@ -1422,17 +1587,56 @@ function getResidentReply(person, question) {
 
   let topic = null;
 
-  // Recognise different ways of asking about the same subject.
-  if (has('evelyn', 'shaw', 'missing woman', 'missing girl')) {
+  // Evelyn and her disappearance.
+  if (has(
+    'evelyn', 'shaw', 'missing woman', 'missing girl',
+    'that woman', 'the woman', 'the girl who disappeared',
+    'the missing person'
+  )) {
     topic = 'evelyn';
-  } else if (has('family', 'mother', 'father', 'parents', 'husband', 'wife', 'daughter', 'son', 'children')) {
+  }
+
+  // Family.
+  else if (has(
+    'family', 'mother', 'father', 'parents', 'husband',
+    'wife', 'daughter', 'son', 'children', 'sister',
+    'brother', 'relatives', 'grandmother', 'grandfather'
+  )) {
     topic = 'family';
-  } else if (has('bellwether', 'this town', 'the town', 'townspeople', 'locals', 'community')) {
+  }
+
+  // Town.
+  else if (has(
+    'bellwether', 'this town', 'the town', 'townspeople',
+    'locals', 'community', 'residents', 'village',
+    'population', 'people here'
+  )) {
     topic = 'town';
-  } else if (has('secret', 'hiding', 'cover up', 'covering up', 'lie', 'lying', 'truth', 'what happened', 'what are you hiding')) {
+  }
+
+  // Secrets.
+  else if (has(
+    'secret', 'hiding', 'cover up', 'covering up',
+    'lie', 'lying', 'truth', 'what happened',
+    'what are you hiding', 'conspiracy', 'suspicious',
+    'not telling me', 'keeping from me', 'honest with me'
+  )) {
     topic = 'secret';
-  } else if (has('yourself', 'your life', 'your past', 'your job', 'how are you', 'what about you', 'your story')) {
+  }
+
+  // Personal life.
+  else if (has(
+    'yourself', 'your life', 'your past', 'your job',
+    'how are you', 'what about you', 'your story',
+    'childhood', 'your childhood', 'your memories',
+    'your experience', 'your feelings'
+  )) {
     topic = 'personal';
+  }
+
+  // A short follow-up should refer to the last subject.
+  if (!topic && followUp && context.lastTopic) {
+    topic = context.lastTopic;
   }
 
   if (topic) {
@@ -1444,109 +1648,167 @@ function getResidentReply(person, question) {
 
     const answer = story[topic];
 
-    if (answer) {
-      if (topic === 'secret' && person.trust < 2) {
-        return 'That is rather personal. We hardly know each other. Perhaps ask me something else first.';
-      }
+    if (topic === 'secret' && person.trust < 2) {
+      context.lastTopic = topic;
+      return 'That is rather personal. We hardly know each other. Perhaps ask me something else first.';
+    }
 
+    if (answer) {
+      context.lastTopic = topic;
+      context.lastQuestion = question;
+      context.lastReply = answer;
       return answer;
     }
   }
 
-  // Questions about photographs and physical evidence.
-  if (has('photo', 'photograph', 'picture', 'image')) {
+  // Photographs and physical evidence.
+  if (has(
+    'photo', 'photograph', 'picture', 'image',
+    'portrait', 'class photo', 'old photograph'
+  )) {
+    context.lastTopic = 'photograph';
+
     if (person.name === 'June Parker') {
       return 'It was old. Really old. A woman was standing outside the diner. There was writing on the back, but I could not make all of it out. Martha was furious when she found me looking.';
     }
+
     if (person.name === 'Eleanor Price') {
       return 'There was a class photograph. One of the children had been scratched out. I remember because I used to keep that photograph on my desk.';
     }
+
+    if (person.name === 'Martha Ellis') {
+      return 'I remember someone leaving a photograph behind. I did not think much of it at the time.';
+    }
+
     return 'A photograph? I cannot think of one in particular. Why do you ask?';
   }
 
-  // Questions about memory and forgetting.
-  if (has('remember', 'forget', 'forgotten', 'memory', 'memories')) {
+  // Memory and forgetting.
+  if (has(
+    'remember', 'forget', 'forgotten', 'memory',
+    'memories', 'recall', 'recognise', 'recognize',
+    'remembering', 'forgetting'
+  )) {
+    context.lastTopic = 'memory';
+
     if (person.name === 'Eleanor Price') {
       return 'I remember the handwriting. I remember the classroom. But the face is gone. It is as though somebody rubbed it out.';
     }
+
     if (person.name === 'Dr. Samuel Bennett') {
       return 'I have seen people forget things they should have remembered perfectly well. I cannot explain it clinically.';
     }
+
     if (person.name === 'Oliver and Maisie') {
       return 'Sometimes grown-ups forget things we all know happened. But we remember. We write things down.';
     }
+
     return 'People forget things. That is ordinary enough. What is strange is when everybody forgets the same thing.';
   }
 
-  // Questions about the police and the authorities.
-  if (has('police', 'sheriff', 'deputy', 'law', 'arrest')) {
+  // Police and authorities.
+  if (has(
+    'police', 'sheriff', 'deputy', 'law', 'arrest',
+    'investigation', 'officer', 'crime', 'report',
+    'case', 'missing persons'
+  )) {
+    context.lastTopic = 'police';
+
     if (person.name === 'Deputy Thomas Hale') {
       return 'I am the deputy. If you have a specific concern, you can tell me. But I cannot promise you will like what I have to say.';
     }
+
     if (person.name === 'Daniel Reed') {
       return 'Hale and I have known each other a long time. There are things between us that are best left alone.';
     }
+
     if (person.name === 'Mayor Margaret Whitmore') {
       return 'The police department is perfectly capable of handling its own affairs. I would not involve yourself unnecessarily.';
     }
+
     return 'You would have to ask the deputy about that. I try not to get involved in police business.';
   }
 
-  // Questions about records, documents and archives.
-  if (has('record', 'records', 'document', 'archive', 'register', 'file', 'paperwork', 'newspaper')) {
+  // Records and newspapers.
+  if (has(
+    'record', 'records', 'document', 'documents',
+    'archive', 'archives', 'register', 'file',
+    'files', 'paperwork', 'newspaper', 'gazette',
+    'edition', 'article', 'old paper', 'newspaper office'
+  )) {
+    context.lastTopic = 'records';
+
     if (person.name === 'Arthur Bell') {
       return 'I have spent years going through the Gazette archives. There are gaps where there should be complete editions. I cannot tell you why.';
     }
+
     if (person.name === 'Nurse Rachel Cole') {
       return 'That is exactly what troubles me. The old register exists, but some of those names are nowhere in the current system.';
     }
+
     if (person.name === 'Dr. Samuel Bennett') {
       return 'Medical records are supposed to be carefully maintained. I have never been comfortable with what went missing.';
     }
+
     if (person.name === 'Mayor Margaret Whitmore') {
       return 'Municipal records are not always as straightforward as people imagine. Some things are archived, some are amended.';
     }
+
+    if (person.name === 'Eleanor Price') {
+      return 'The school registers were kept for decades. I remember names that I cannot find in the newer books.';
+    }
+
     return 'I do not know much about the records. You might want to ask someone who works with them.';
   }
 
-  // Questions about leaving town or people disappearing.
-  if (has('leave', 'leaving', 'left town', 'disappear', 'disappeared', 'gone away', 'moved away')) {
+  // People leaving or disappearing.
+  if (has(
+    'leave', 'leaving', 'left town', 'disappear',
+    'disappeared', 'gone away', 'moved away',
+    'vanished', 'where did they go', 'where did she go',
+    'where did he go', 'run away', 'ran away'
+  )) {
+    context.lastTopic = 'disappearance';
+
     if (person.name === 'Frank Miller') {
       return 'People come and go. I have seen plenty of cars leave this town. What bothers me is how quickly everyone stops asking where they went.';
     }
+
     if (person.name === 'Daniel Reed') {
       return 'I have thought about leaving myself. Sometimes staying is easier than explaining why you want to go.';
     }
+
     if (person.name === 'June Parker') {
       return 'I am saving up to leave. I do not want to spend my whole life here. Is that so terrible?';
     }
+
     if (person.name === 'Lucy Harris') {
       return 'My mother says people who leave have their reasons. But she gets upset whenever I ask about the people who used to live here.';
     }
+
     return 'People leave for all sorts of reasons. At least, that is what everyone says.';
   }
 
-  // Questions about why someone is behaving strangely.
-  if (has('why', 'explain', 'reason', 'what do you mean')) {
-    const reactions = {
-      'Arthur Bell': 'Because there are things in this town that do not add up. I was hoping you might be able to tell me why.',
-      'Martha Ellis': 'I suppose I am being careful. You learn to be careful when you have lived somewhere this long.',
-      'Frank Miller': 'Some questions have a way of becoming difficult. That is all I mean.',
-      'Eleanor Price': 'I wish I could explain it. I have been trying to understand it myself.',
-      'Daniel Reed': 'Because I have seen what happens when people start digging into the past.',
-      'Lucy Harris': 'I do not know. Adults never seem to give a proper answer.',
-      'Mayor Margaret Whitmore': 'Not every decision made by the council is easy to explain to someone who has only just arrived.',
-      'Deputy Thomas Hale': 'Sometimes the simplest explanation is the one people refuse to accept.',
-      'Dr. Samuel Bennett': 'I wish I knew. I have been asking myself the same question.',
-      'Nurse Rachel Cole': 'I have been wondering the same thing. I just do not say it aloud very often.',
-      'June Parker': 'I do not know. But I have a feeling somebody does.',
-      'Oliver and Maisie': 'Because grown-ups are strange. They say one thing and then do another.'
+  // Follow-up questions about the previous answer.
+  if (followUp && context.lastTopic) {
+    const followUps = {
+      evelyn: 'I wish I could tell you more. I have already said what I remember about Evelyn.',
+      family: 'It is not something I talk about very often. Some things are easier left in the past.',
+      town: 'There is more to this town than you might think. But you will have to discover that for yourself.',
+      secret: 'I have said enough for now. Please do not push me.',
+      personal: 'I do not often talk about myself. I hope you understand.',
+      photograph: 'I have told you what I know about that photograph. I am not sure what else I can add.',
+      memory: 'That is the strange part. I know something happened, but the details are slipping away.',
+      police: 'I would be careful about asking too many questions about the police.',
+      records: 'You should look at the original documents if you can find them.',
+      disappearance: 'I do not know where they went. That is what makes it so unsettling.'
     };
 
-    return reactions[person.name] || 'I am not sure how to explain it.';
+    return followUps[context.lastTopic] ||
+      'I am not sure what else I can tell you about that.';
   }
 
-  // More personal, character-specific replies for questions we do not recognise.
+  // Character-specific fallback responses.
   const fallback = {
     'Arthur Bell': 'Look, I have a newspaper to run. But if you find something interesting, bring it to me. I would rather hear it from you than read about it somewhere else.',
     'Martha Ellis': 'You know, you can ask me things. I might not answer everything, but I am a better listener than people give me credit for.',
@@ -1569,10 +1831,14 @@ function getResidentReply(person, question) {
 function respondToResident(person, question) {
   const reply = getResidentReply(person, question);
 
+  const speaker = person.knownName
+    ? person.name
+    : person.description;
+
   currentMessage = {
-    title: currentMessage.title,
-    text: `You: ${question}\n\n${person.name}: ${reply}`,
-    person: person
+    title: getPersonTitle(person),
+    text: `You: ${question}\n\n${speaker}: ${reply}`,
+    person
   };
 
   renderDialogue();
@@ -1605,10 +1871,14 @@ function renderDialogue() {
 
   const person = currentMessage.person;
 
+  const dialogueTitle = person
+  ? getPersonTitle(person)
+  : currentMessage.title;
+
   panel.innerHTML = `
     <div class="dialogue-inner">
       <div class="dialogue-title">
-        ${escapeHTML(currentMessage.title)}
+        ${escapeHTML(dialogueTitle)}
       </div>
 
       <div class="dialogue-text">
@@ -1669,7 +1939,13 @@ function closeDialogue() {
   dialogueOpen = false;
 
   const panel = document.getElementById('dialogue-panel');
-  if (panel) panel.style.display = 'none';
+
+  if (panel) {
+    panel.style.display = 'none';
+  }
+
+  restoreDialogueCamera();
+}
 
   // Restore mouse control after closing dialogue.
   if (started && !journalOpen) {
@@ -2487,21 +2763,16 @@ function init() {
   game.appendChild(renderer.domElement);
 
   // Build after materials and renderer are ready.
-  buildWorld();
-  function init() {
-  // ...your setup code above...
+buildWorld();
+setupInput();
 
-  // Build after materials and renderer are ready.
-  buildWorld();
-  setupInput();
+addJournalEntry(
+  'A new beginning',
+  'I have moved to Bellwether to begin work at the local newspaper. The town seems quiet, almost sleepy. I should find the Gazette and meet my editor.'
+);
 
-  addJournalEntry(
-    'A new beginning',
-    'I have moved to Bellwether to begin work at the local newspaper. The town seems quiet, almost sleepy. I should find the Gazette and meet my editor.'
-  );
-
-  updateObjective();
-  animate();
+updateObjective();
+animate();
 }
 
 init();
