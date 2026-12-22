@@ -9,6 +9,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const game = document.getElementById('game');
 
 let scene, camera, renderer, clock;
+let flashlight;
 let started = false;
 let pointerLocked = false;
 let yaw = 0;
@@ -1523,7 +1524,7 @@ function buildLighting() {
   scene.add(moonlight);
 
   // Flashlight attached to the camera.
-  flashlight = new THREE.SpotLight(0xe5e9ee, 3.2, 32, Math.PI / 7, 0.35, 1.2);
+  const flashlight = new THREE.SpotLight(0xe5e9ee, 3.2, 32, Math.PI / 7, 0.35, 1.2);
   flashlight.position.set(0, -0.12, 0.1);
   flashlight.target.position.set(0, -0.2, -8);
   camera.add(flashlight);
