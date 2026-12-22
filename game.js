@@ -1593,6 +1593,7 @@ function showMessage(title, text) {
 }
 
 
+
 function renderDialogue() {
   let panel = document.getElementById('dialogue-panel');
 
@@ -1647,18 +1648,22 @@ function renderDialogue() {
     const input = document.getElementById('conversation-input');
 
     form.addEventListener('submit', event => {
-  event.preventDefault();
-  event.stopPropagation();
+      event.preventDefault();
+      event.stopPropagation();
 
-  const question = input.value.trim();
+      const question = input.value.trim();
 
-  if (!question) {
+      if (!question) {
+        input.focus();
+        return;
+      }
+
+      respondToResident(person, question);
+    });
+
     input.focus();
-    return;
   }
-
-  respondToResident(person, question);
-});
+}
 
 function closeDialogue() {
   dialogueOpen = false;
