@@ -3331,15 +3331,6 @@ function createNightSky() {
   const moonPosition = new THREE.Vector3(-65, 105, -300);
 
   // Moon.
-  const moon = new THREE.Mesh(
-    new THREE.SphereGeometry(6, 32, 32),
-    new THREE.MeshBasicMaterial({
-      color: 0xe5e2d5
-    })
-  );
-
-  moon.position.copy(moonPosition);
-  scene.add(moon);
 
 } // END createNightSky()
 
