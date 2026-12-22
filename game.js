@@ -2446,15 +2446,17 @@ function moveCameraToResident(resident) {
   const target = resident.group.position.clone();
 
   // The resident's forward direction.
-  const residentForward = new THREE.Vector3(0, 0, 1);
-  residentForward.applyQuaternion(resident.group.quaternion);
+  const playerForward = new THREE.Vector3(
+  -Math.sin(yaw),
+  0,
+  -Math.cos(yaw)
+);
 
-  // Stand slightly in front of them, looking towards their face.
-  const desiredPosition = target.clone()
-    .add(residentForward.clone().multiplyScalar(3.2));
+const desiredPosition = camera.position.clone()
+  .add(playerForward.multiplyScalar(0.8));
 
-  desiredPosition.y = 1.75;
-
+desiredPosition.y = 1.7;
+ 
   const lookTarget = target.clone();
   lookTarget.y = 2.05;
 
