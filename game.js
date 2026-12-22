@@ -439,6 +439,13 @@ function showTitle() {
   document.getElementById('start-button').addEventListener('click', startGame);
 }
 
+function createNightSky() {
+
+  // PASTE THE COMPLETE SKY CODE HERE.
+  // Sky dome, stars, moon glow and moon.
+
+} // End createNightSky()
+
 function buildPrologue() {
   // The roadside ground and the dark country road.
   box(scene, 0, -0.35, 0, 180, 0.5, 180, materials.grass);
@@ -3210,20 +3217,26 @@ function startGame() {
   createInterface();
 
   // ----------------------------------------------------------
-  // SCENE
-  // ----------------------------------------------------------
+// SCENE
+// ----------------------------------------------------------
 
-  scene = new THREE.Scene();
+scene = new THREE.Scene();
 
 scene.background = new THREE.Color(0x252d3a);
 scene.fog = new THREE.FogExp2(
   0x303846,
   0.003
 );
-  
-  createNightSky();
 
-  function createNightSky() {
+createNightSky();
+
+
+// ----------------------------------------------------------
+// NIGHT SKY
+// ----------------------------------------------------------
+
+function createNightSky() {
+
   // Large sky dome with a blue-purple gradient.
   const skyGeometry = new THREE.SphereGeometry(450, 64, 32);
 
@@ -3231,6 +3244,7 @@ scene.fog = new THREE.FogExp2(
     side: THREE.BackSide,
     depthWrite: false,
     depthTest: false,
+
     vertexShader: `
       varying vec3 vPosition;
 
@@ -3239,6 +3253,7 @@ scene.fog = new THREE.FogExp2(
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
+
     fragmentShader: `
       varying vec3 vPosition;
 
@@ -3261,7 +3276,6 @@ scene.fog = new THREE.FogExp2(
           smoothstep(0.25, 0.95, height)
         );
 
-        // A subtle purple band above the horizon.
         float purpleBand = exp(-pow((height - 0.12) * 8.0, 2.0));
         colour += vec3(0.045, 0.018, 0.065) * purpleBand;
 
@@ -3274,7 +3288,8 @@ scene.fog = new THREE.FogExp2(
   sky.renderOrder = -1000;
   scene.add(sky);
 
-  // Stars scattered across the upper sky.
+
+  // Stars.
   const starGeometry = new THREE.BufferGeometry();
   const starPositions = [];
 
@@ -3311,24 +3326,27 @@ scene.fog = new THREE.FogExp2(
   stars.renderOrder = -999;
   scene.add(stars);
 
-  // Moon position, slightly left of the centre of the sky.
+
+  // Moon position.
   const moonPosition = new THREE.Vector3(-65, 105, -300);
 
-  // Soft glow behind the moon.
+
+  // Moon glow.
   const glowCanvas = document.createElement('canvas');
   glowCanvas.width = 256;
   glowCanvas.height = 256;
 
   const context = glowCanvas.getContext('2d');
+
   const gradient = context.createRadialGradient(
     128, 128, 5,
     128, 128, 128
   );
 
-  gradient.addColorStop(0, 'rgba(210, 220, 255, 0.42)');
-  gradient.addColorStop(0.25, 'rgba(160, 180, 255, 0.18)');
-  gradient.addColorStop(0.6, 'rgba(120, 145, 220, 0.06)');
-  gradient.addColorStop(1, 'rgba(100, 120, 200, 0)');
+  gradient.addColorStop(0, 'rgba(210,220,255,0.42)');
+  gradient.addColorStop(0.25, 'rgba(160,180,255,0.18)');
+  gradient.addColorStop(0.6, 'rgba(120,145,220,0.06)');
+  gradient.addColorStop(1, 'rgba(100,120,200,0)');
 
   context.fillStyle = gradient;
   context.fillRect(0, 0, 256, 256);
@@ -3347,10 +3365,10 @@ scene.fog = new THREE.FogExp2(
 
   moonGlow.position.copy(moonPosition);
   moonGlow.scale.set(105, 105, 1);
-  moonGlow.renderOrder = -998;
   scene.add(moonGlow);
 
-  // The moon itself.
+
+  // Moon.
   const moon = new THREE.Mesh(
     new THREE.SphereGeometry(6, 32, 32),
     new THREE.MeshBasicMaterial({
@@ -3359,13 +3377,177 @@ scene.fog = new THREE.FogExp2(
   );
 
   moon.position.copy(moonPosition);
-  moon.renderOrder = -997;
   scene.add(moon);
-}
+
+} // END createNightSky()
 
   // ----------------------------------------------------------
   // CAMERA
-  // ----------------------------------------------------------
+  // ----------------------------------------------------------// ----------------------------------------------------------
+// SCENE
+// ----------------------------------------------------------
+
+scene = new THREE.Scene();
+
+scene.background = new THREE.Color(0x252d3a);
+
+scene.fog = new THREE.FogExp2(
+  0x303846,
+  0.003
+);
+
+createNightSky();
+
+
+// ----------------------------------------------------------
+// NIGHT SKY
+// ----------------------------------------------------------
+
+function createNightSky() {
+
+  // Large sky dome with a blue-purple gradient.
+  const skyGeometry = new THREE.SphereGeometry(450, 64, 32);
+
+  const skyMaterial = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    depthTest: false,
+
+    vertexShader: `
+      varying vec3 vPosition;
+
+      void main() {
+        vPosition = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+
+    fragmentShader: `
+      varying vec3 vPosition;
+
+      void main() {
+        float height = normalize(vPosition).y;
+
+        vec3 horizon = vec3(0.30, 0.27, 0.38);
+        vec3 middle = vec3(0.10, 0.12, 0.25);
+        vec3 zenith = vec3(0.025, 0.035, 0.10);
+
+        vec3 colour = mix(
+          horizon,
+          middle,
+          smoothstep(-0.12, 0.35, height)
+        );
+
+        colour = mix(
+          colour,
+          zenith,
+          smoothstep(0.25, 0.95, height)
+        );
+
+        float purpleBand = exp(-pow((height - 0.12) * 8.0, 2.0));
+        colour += vec3(0.045, 0.018, 0.065) * purpleBand;
+
+        gl_FragColor = vec4(colour, 1.0);
+      }
+    `
+  });
+
+  const sky = new THREE.Mesh(skyGeometry, skyMaterial);
+  sky.renderOrder = -1000;
+  scene.add(sky);
+
+
+  // Stars.
+  const starGeometry = new THREE.BufferGeometry();
+  const starPositions = [];
+
+  for (let i = 0; i < 850; i++) {
+    const theta = Math.random() * Math.PI * 2;
+    const height = 0.08 + Math.random() * 0.91;
+    const horizontal = Math.sqrt(1 - height * height);
+
+    const radius = 420;
+
+    starPositions.push(
+      radius * horizontal * Math.cos(theta),
+      radius * height,
+      radius * horizontal * Math.sin(theta)
+    );
+  }
+
+  starGeometry.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(starPositions, 3)
+  );
+
+  const starMaterial = new THREE.PointsMaterial({
+    color: 0xe4e8ff,
+    size: 1.5,
+    sizeAttenuation: false,
+    transparent: true,
+    opacity: 0.8,
+    depthWrite: false,
+    depthTest: false
+  });
+
+  const stars = new THREE.Points(starGeometry, starMaterial);
+  stars.renderOrder = -999;
+  scene.add(stars);
+
+
+  // Moon position.
+  const moonPosition = new THREE.Vector3(-65, 105, -300);
+
+
+  // Moon glow.
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = 256;
+  glowCanvas.height = 256;
+
+  const context = glowCanvas.getContext('2d');
+
+  const gradient = context.createRadialGradient(
+    128, 128, 5,
+    128, 128, 128
+  );
+
+  gradient.addColorStop(0, 'rgba(210,220,255,0.42)');
+  gradient.addColorStop(0.25, 'rgba(160,180,255,0.18)');
+  gradient.addColorStop(0.6, 'rgba(120,145,220,0.06)');
+  gradient.addColorStop(1, 'rgba(100,120,200,0)');
+
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 256, 256);
+
+  const glowTexture = new THREE.CanvasTexture(glowCanvas);
+
+  const moonGlow = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTexture,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      depthTest: false
+    })
+  );
+
+  moonGlow.position.copy(moonPosition);
+  moonGlow.scale.set(105, 105, 1);
+  scene.add(moonGlow);
+
+
+  // Moon.
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(6, 32, 32),
+    new THREE.MeshBasicMaterial({
+      color: 0xe5e2d5
+    })
+  );
+
+  moon.position.copy(moonPosition);
+  scene.add(moon);
+
+} // END createNightSky()
 
   camera = new THREE.PerspectiveCamera(
     75,
