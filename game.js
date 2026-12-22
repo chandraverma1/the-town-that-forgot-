@@ -2231,4 +2231,14 @@ function init() {
   updateObjective();
   animate();
 }
+
+function addJournalEntry(title, text) {
+  journalEntries.push({
+    title: title,
+    text: text
+  });
+
+  updateJournal();
+}
+
 init();
