@@ -1524,7 +1524,7 @@ function buildLighting() {
   scene.add(moonlight);
 
   // Flashlight attached to the camera.
-  const flashlight = new THREE.SpotLight(0xe5e9ee, 3.2, 32, Math.PI / 7, 0.35, 1.2);
+  flashlight = new THREE.SpotLight(0xe5e9ee, 3.2, 32, Math.PI / 7, 0.35, 1.2);
   flashlight.position.set(0, -0.12, 0.1);
   flashlight.target.position.set(0, -0.2, -8);
   camera.add(flashlight);
