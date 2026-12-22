@@ -1570,9 +1570,9 @@ function respondToResident(person, question) {
   const reply = getResidentReply(person, question);
 
   currentMessage = {
-    title: getPersonTitle(person),
-    text: reply,
-    person
+    title: currentMessage.title,
+    text: `You: ${question}\n\n${person.name}: ${reply}`,
+    person: person
   };
 
   renderDialogue();
@@ -1647,17 +1647,18 @@ function renderDialogue() {
     const input = document.getElementById('conversation-input');
 
     form.addEventListener('submit', event => {
-      event.preventDefault();
+  event.preventDefault();
+  event.stopPropagation();
 
-      const question = input.value.trim();
-      if (!question) return;
+  const question = input.value.trim();
 
-      respondToResident(person, question);
-    });
-
+  if (!question) {
     input.focus();
+    return;
   }
-}
+
+  respondToResident(person, question);
+});
 
 function closeDialogue() {
   dialogueOpen = false;
