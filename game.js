@@ -3284,10 +3284,10 @@ function createNightSky() {
     `
   });
 
-  const sky = new THREE.Mesh(skyGeometry, skyMaterial);
-  sky.renderOrder = -1000;
-  scene.add(sky);
-
+  // TEMPORARILY DISABLED FOR TESTING
+// const sky = new THREE.Mesh(skyGeometry, skyMaterial);
+// sky.renderOrder = -1000;
+// scene.add(sky);
 
   // Stars.
   const starGeometry = new THREE.BufferGeometry();
