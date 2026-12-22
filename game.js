@@ -783,14 +783,113 @@ const residentLooks = [
   { coat: 0x554b68, skin: 0xb47c60, hair: 0x30221e }
 ];
 
-function makeResident(name, role, x, z, route, dialogue) {
+
+const residentStories = {
+  'Arthur Bell': {
+    secret: 'He removed an old newspaper article about Evelyn from the Gazette archive.',
+    evelyn: 'I have already told you what I know. Evelyn Shaw does not appear in the records I have checked.',
+    family: 'I never had much of a family. The Gazette became my life, which is probably not something to be proud of.',
+    town: 'Bellwether has survived difficult years. People here prefer not to reopen old wounds.',
+    personal: 'I hired you because an outsider might notice things the rest of us have stopped seeing.'
+  },
+
+  'Martha Ellis': {
+    secret: 'She remembers Evelyn as a regular diner customer, but has deliberately avoided mentioning that Evelyn had a daughter.',
+    evelyn: 'Evelyn used to sit by the window. She always ordered tea. There was a little girl with her sometimes.',
+    family: 'The diner belonged to my parents. I took it over when my mother became ill. I still use her recipes.',
+    town: 'People tell me things over coffee that they would never tell the police.',
+    personal: 'I have spent most of my life looking after other people. Sometimes I wonder what my own life might have been.'
+  },
+
+  'Frank Miller': {
+    secret: 'He once drove someone out of town at the request of the former sheriff.',
+    evelyn: 'I remember a car stopping here late one night. I do not remember who was driving it.',
+    family: 'The station has been in my family for years. My father used to say that leaving Bellwether was bad luck.',
+    town: 'You would be surprised how many people pass through without ever appearing in the town records.',
+    personal: 'I am not proud of everything I have done. That is all I will say.'
+  },
+
+  'Eleanor Price': {
+    secret: 'She kept an old class photograph in which one child has been scratched out.',
+    evelyn: 'I taught Evelyn. I remember her handwriting and the way she held her pencil. I cannot picture her face.',
+    family: 'My husband died twelve years ago. I still catch myself setting the table for two.',
+    town: 'I taught generations of children. Some names have disappeared from the school registers.',
+    personal: 'Memory is a strange thing. You can remember a voice long after you have forgotten the person.'
+  },
+
+  'Daniel Reed': {
+    secret: 'He and Deputy Hale were involved in an incident years ago that they both deny.',
+    evelyn: 'I knew the name. I am not sure I should tell you more.',
+    family: 'My father taught me to repair engines. He also taught me when to keep my mouth shut.',
+    town: 'There are things buried in this town that have nothing to do with the cemetery.',
+    personal: 'I used to think I would leave. Then something happened, and I stayed.'
+  },
+
+  'Lucy Harris': {
+    secret: 'Her mother has forbidden her from visiting the old house on Briar Lane.',
+    evelyn: 'I heard my mother say that name once. She became very upset afterwards.',
+    family: 'My mother gets frightened when I ask about when she was little.',
+    town: 'The children at school have a game. We draw houses that nobody is allowed to visit.',
+    personal: 'I do not think adults tell the truth when they say everything is fine.'
+  },
+
+  'Mayor Margaret Whitmore': {
+    secret: 'She has been quietly removing references to Evelyn from municipal documents.',
+    evelyn: 'That is an old matter. The town has moved on, and I would encourage you to do the same.',
+    family: 'My family has lived here for three generations. Public service is practically a family tradition.',
+    town: 'Bellwether is a close community. We have worked hard to protect its reputation.',
+    personal: 'Being mayor means knowing which problems can be solved and which ones should be left alone.'
+  },
+
+  'Deputy Thomas Hale': {
+    secret: 'He has an unofficial list of residents whose records do not match their histories.',
+    evelyn: 'I would not recommend turning a missing-person rumour into a newspaper story.',
+    family: 'My father was sheriff before me. He believed the badge mattered more than the person wearing it.',
+    town: 'We do not have much crime here. Most of what happens is ordinary, domestic, and private.',
+    personal: 'You should be careful about who you trust. Especially people who ask too many questions.'
+  },
+
+  'Dr. Samuel Bennett': {
+    secret: 'He treated a patient whose medical file later disappeared.',
+    evelyn: 'I remember a patient by that name. I cannot discuss medical details, but I remember the case.',
+    family: 'I have spent thirty years looking after this town. It becomes difficult to separate your work from your life.',
+    town: 'People think a small town means everybody knows everybody. That is not quite true.',
+    personal: 'There are things medicine can explain. There are other things I have no explanation for.'
+  },
+
+  'Nurse Rachel Cole': {
+    secret: 'She found an old patient register with names that do not appear in the current hospital system.',
+    evelyn: 'I have seen that name in an old register. It was not in the computer system.',
+    family: 'My mother was a nurse too. She told me that records are only useful if someone bothers to keep them.',
+    town: 'People come to the clinic frightened, lonely, and sometimes unable to explain what is wrong.',
+    personal: 'I notice things. It is part of the job. Sometimes I wish I noticed less.'
+  },
+
+  'June Parker': {
+    secret: 'She found a photograph of Evelyn behind a loose panel in the diner storeroom.',
+    evelyn: 'I found something with that name on it. Martha told me to put it back and forget about it.',
+    family: 'I live with my grandmother. I am saving money to get out of Bellwether.',
+    town: 'Everybody watches everybody. You cannot even have a bad day without it becoming gossip.',
+    personal: 'I want to see somewhere bigger. Somewhere nobody knows my name.'
+  },
+
+  'Oliver and Maisie': {
+    secret: 'The children have a drawing of a house on Briar Lane that neither of them has visited.',
+    evelyn: 'We heard that name in a story. The grown-ups stopped talking when we asked about it.',
+    family: 'Our parents say we have to be home before dark.',
+    town: 'We play a game where we count the houses with lights on. Sometimes the number changes.',
+    personal: 'Do you think grown-ups forget things on purpose?'
+  }
+};
+
+function makeResident(name, role, x, z, route, dialogue, appearance = {}) {
   const look = residentLooks[residents.length % residentLooks.length];
   const group = new THREE.Group();
   group.position.set(x, 0, z);
 
-  const coat = material(look.coat);
-  const skin = material(look.skin);
-  const hair = material(look.hair);
+  const coat = material(appearance.coat || look.coat);
+  const skin = material(appearance.skin || look.skin);
+  const hair = material(appearance.hair || look.hair);
 
   // Legs.
   const leftLeg = addBox(group, -0.14, 0.48, 0, 0.22, 0.95, 0.25, materials.darkWood);
@@ -799,7 +898,21 @@ function makeResident(name, role, x, z, route, dialogue) {
   // Torso and head.
   const torso = addBox(group, 0, 1.35, 0, 0.75, 1.05, 0.42, coat);
   addSphere(group, 0, 2.15, 0, 0.34, skin);
-  addSphere(group, 0, 2.38, -0.03, 0.35, hair);
+
+  // Hair cap.
+  addSphere(group, 0, 2.38, -0.03, 0.36, hair);
+
+  // Long hair for characters whose appearance specifies it.
+  if (appearance.longHair) {
+    addBox(group, -0.29, 1.98, -0.02, 0.16, 0.9, 0.28, hair);
+    addBox(group, 0.29, 1.98, -0.02, 0.16, 0.9, 0.28, hair);
+    addBox(group, 0, 1.98, -0.2, 0.52, 0.9, 0.16, hair);
+  }
+
+  // Optional hair bun.
+  if (appearance.bun) {
+    addSphere(group, 0, 2.55, -0.3, 0.19, hair);
+  }
 
   // Arms.
   const leftArm = addBox(group, -0.48, 1.35, 0, 0.2, 0.95, 0.22, coat);
@@ -807,7 +920,7 @@ function makeResident(name, role, x, z, route, dialogue) {
 
   scene.add(group);
 
-    const resident = {
+  const resident = {
     name,
     role,
     group,
@@ -815,13 +928,9 @@ function makeResident(name, role, x, z, route, dialogue) {
     routeIndex: 0,
     speed: 0.65 + Math.random() * 0.25,
     dialogue,
-
-    // Movement and daily routine.
     waitTimer: 1 + Math.random() * 3,
     activity: 'Going about their day',
     walking: false,
-
-    // Animation.
     phase: Math.random() * 10,
     idlePhase: Math.random() * 10,
     leftLeg,
@@ -829,20 +938,20 @@ function makeResident(name, role, x, z, route, dialogue) {
     leftArm,
     rightArm,
     torso,
-
-    // Personal details.
     homeX: x,
-    homeZ: z
+    homeZ: z,
+
+    // Conversation and relationship state.
+    trust: 0,
+    conversationCount: 0,
+    askedAbout: [],
+    story: residentStories[name] || {}
   };
 
   residents.push(resident);
 
   const personInteraction = addInteraction(
-    x,
-    z,
-    3.2,
-    name,
-    role,
+    x, z, 3.2, name, role,
     () => talkToResident(resident)
   );
 
@@ -867,7 +976,7 @@ function buildResidents() {
 
   makeResident(
     'Martha Ellis',
-    'Waitress at the Bluebird Diner',
+    'Owner of the Bluebird Diner',
     -25,
     -25,
     [[-25, -25], [-22, -30], [-27, -32], [-25, -25]],
@@ -929,147 +1038,317 @@ function buildResidents() {
       'Sometimes I hear someone walking around outside our house at night. When I look, the street is empty.'
     ]
   );
+
+  
+  makeResident(
+    'Mayor Margaret Whitmore',
+    'Mayor of Bellwether',
+    -48, -59,
+    [[-48, -59], [-43, -59], [-48, -59]],
+    [
+      'Good evening. Margaret Whitmore, mayor of Bellwether. Welcome to our town.',
+      'I understand you are working for the Gazette. We appreciate responsible journalism here.',
+      'Evelyn Shaw is not a matter for the town administration.'
+    ],
+    { coat: 0x343e4c, skin: 0xd2a17f, hair: 0x81796c, longHair: true }
+  );
+
+  makeResident(
+    'Deputy Thomas Hale',
+    'Deputy Sheriff',
+    -39, -58,
+    [[-39, -58], [-35, -55], [-39, -58]],
+    [
+      'Evening. Deputy Hale. Let me know if you need anything.',
+      'The mayor handles town business. I handle keeping the peace.',
+      'You should be careful about the stories you decide to pursue.'
+    ],
+    { coat: 0x344b5b, skin: 0xc18c6a, hair: 0x302923 }
+  );
+
+  makeResident(
+    'Dr. Samuel Bennett',
+    'Town doctor',
+    25, -29,
+    [[25, -29], [29, -29], [25, -29]],
+    [
+      'Good evening. Doctor Bennett. The clinic is usually quieter at this hour.',
+      'I have treated several generations of Bellwether families.',
+      'Some old patient records are missing. I cannot explain why.'
+    ],
+    { coat: 0xc5c6bd, skin: 0xd1a17c, hair: 0x77736a }
+  );
+
+  makeResident(
+    'Nurse Rachel Cole',
+    'Nurse at Bellwether Clinic',
+    31, -27,
+    [[31, -27], [33, -30], [31, -27]],
+    [
+      'Hello. Rachel Cole. Are you settling in all right?',
+      'I work with the doctor. You would be surprised what people tell nurses.',
+      'I found an old register with names that do not exist in our current system.'
+    ],
+    { coat: 0x668b83, skin: 0x966b52, hair: 0x211b19, longHair: true }
+  );
+
+  makeResident(
+    'June Parker',
+    'Waitress at the Bluebird Diner',
+    -20, -26,
+    [[-20, -26], [-18, -29], [-20, -26]],
+    [
+      'Hi. You must be the new journalist. I am June.',
+      'Martha says I talk too much. I think people here just do not talk enough.',
+      'I found something in the diner storeroom. A photograph. Martha did not want me looking at it.'
+    ],
+    { coat: 0x8b5145, skin: 0xe0b28c, hair: 0x75432d, longHair: true }
+  );
+
+  makeResident(
+    'Oliver and Maisie',
+    'Local schoolchildren',
+    -8, -29,
+    [[-8, -29], [-5, -31], [-8, -29]],
+    [
+      'Are you the newspaper person?',
+      'We know a story about a house where nobody lives, but somebody leaves the lights on.',
+      'We drew it at school. Our teacher took the picture away.'
+    ],
+    { coat: 0x526b83, skin: 0xd3a17f, hair: 0x6a4935 }
+  );
 }
 
-function updateResidents(delta) {
-  for (const person of residents) {
-    const target = person.route[person.routeIndex];
-
-    const dx = target[0] - person.group.position.x;
-    const dz = target[1] - person.group.position.z;
-    const distance = Math.hypot(dx, dz);
-
-    person.walking = false;
-
-    // Residents pause when they reach their destinations.
-    if (person.waitTimer > 0) {
-      person.waitTimer -= delta;
-      person.activity = 'Taking a moment';
-
-    } else if (distance < 0.55) {
-      person.routeIndex =
-        (person.routeIndex + 1) % person.route.length;
-
-      // Different residents spend different amounts of time
-      // at different destinations.
-      person.waitTimer = 3 + Math.random() * 6;
-
-      person.activity = 'Going about their day';
-
-    } else {
-      // Walk towards the next destination.
-      const step = Math.min(distance, person.speed * delta);
-
-      person.group.position.x += (dx / distance) * step;
-      person.group.position.z += (dz / distance) * step;
-
-      person.group.rotation.y = Math.atan2(dx, dz);
-      person.walking = true;
-    }
-
-    // Natural walking animation.
-    if (person.walking) {
-      person.phase += delta * 7;
-
-      const swing = Math.sin(person.phase) * 0.38;
-
-      person.leftLeg.rotation.x = swing;
-      person.rightLeg.rotation.x = -swing;
-      person.leftArm.rotation.x = -swing * 0.65;
-      person.rightArm.rotation.x = swing * 0.65;
-
-    } else {
-      // Subtle movement while standing still.
-      person.idlePhase += delta * 1.5;
-
-      const breathing = Math.sin(person.idlePhase) * 0.025;
-
-      person.leftLeg.rotation.x *= 0.85;
-      person.rightLeg.rotation.x *= 0.85;
-      person.leftArm.rotation.x *= 0.85;
-      person.rightArm.rotation.x *= 0.85;
-
-      person.torso.scale.y = 1 + breathing;
-    }
-
-    // Occasionally, residents look towards nearby people.
-    if (!person.walking) {
-      let closestPerson = null;
-      let closestDistance = 3.5;
-
-      for (const other of residents) {
-        if (other === person) continue;
-
-        const socialDistance = Math.hypot(
-          other.group.position.x - person.group.position.x,
-          other.group.position.z - person.group.position.z
-        );
-
-        if (socialDistance < closestDistance) {
-          closestDistance = socialDistance;
-          closestPerson = other;
-        }
-      }
-
-      if (closestPerson) {
-        const lookX =
-          closestPerson.group.position.x - person.group.position.x;
-        const lookZ =
-          closestPerson.group.position.z - person.group.position.z;
-
-        const targetRotation = Math.atan2(lookX, lookZ);
-
-        person.group.rotation.y +=
-          (targetRotation - person.group.rotation.y) * delta * 1.5;
-      }
-    }
-  }
-}
-
-// ============================================================
-// STORY, JOURNAL AND INTERACTIONS
-// ============================================================
-
-function addJournalEntry(title, text) {
-  if (journalEntries.some(entry => entry.title === title)) return;
-  journalEntries.push({ title, text });
-  updateJournal();
-}
-
-function discoverClue(title, description) {
-  if (discoveredClues.some(clue => clue.title === title)) return;
-  discoveredClues.push({ title, description });
-  addJournalEntry(title, description);
-  showMessage('New observation', `${title}\n\n${description}`);
-}
 
 function talkToResident(person) {
-  const index = Math.min(storyStep, person.dialogue.length - 1);
-  showMessage(person.name, person.dialogue[index]);
+  document.exitPointerLock();
 
+  person.conversationCount++;
+
+  currentMessage = {
+    title: `${person.name} · ${person.role}`,
+    text: person.conversationCount === 1
+      ? person.dialogue[0]
+      : getOpeningLine(person),
+    person
+  };
+
+  dialogueOpen = true;
+  renderDialogue();
+
+  // Existing story progression.
   if (person.name === 'Arthur Bell' && storyStep >= 1) {
     objective = 'Speak to residents about Evelyn Shaw.';
     addJournalEntry(
       'An assignment from Arthur',
       'Arthur Bell mentioned a woman named Evelyn Shaw. He cannot find her in the newspaper records. I should ask around town.'
     );
+    updateObjective();
+  }
+}
+
+function getOpeningLine(person) {
+  const openings = {
+    'Arthur Bell': 'Back again? Have you found anything worth printing?',
+    'Martha Ellis': 'Coffee? Or have you come to ask me more questions?',
+    'Frank Miller': 'Back again. Something else you need?',
+    'Eleanor Price': 'I have been thinking about our conversation.',
+    'Daniel Reed': 'I hope you are not getting yourself into trouble.',
+    'Lucy Harris': 'Hello again. Did you find anything?',
+    'Mayor Margaret Whitmore': 'I hope you are settling into Bellwether.',
+    'Deputy Thomas Hale': 'You again. What is it this time?',
+    'Dr. Samuel Bennett': 'I am between appointments. What would you like to know?',
+    'Nurse Rachel Cole': 'Hello. I was wondering when you might come back.',
+    'June Parker': 'Oh, good. Someone interesting to talk to.',
+    'Oliver and Maisie': 'It's the newspaper person!'
+  };
+
+  return openings[person.name] || 'What would you like to know?';
+}
+
+function getResidentReply(person, question) {
+  const q = question.toLowerCase().trim();
+  const story = person.story || {};
+
+  if (!q) return 'I did not quite catch that. What did you want to ask?';
+
+  // Record the subjects the player has raised.
+  const topics = [
+    ['evelyn', 'evelyn'],
+    ['shaw', 'evelyn'],
+    ['missing', 'evelyn'],
+    ['family', 'family'],
+    ['mother', 'family'],
+    ['father', 'family'],
+    ['town', 'town'],
+    ['bellwether', 'town'],
+    ['secret', 'secret'],
+    ['hide', 'secret'],
+    ['truth', 'secret'],
+    ['you', 'personal'],
+    ['yourself', 'personal'],
+    ['life', 'personal']
+  ];
+
+  let topic = null;
+
+  for (const [word, category] of topics) {
+    if (q.includes(word)) {
+      topic = category;
+      break;
+    }
   }
 
-  if (person.name === 'Martha Ellis' && storyStep >= 1) {
-    discoverClue(
-      'Evelyn Shaw',
-      'Martha Ellis seems to recognise the name Evelyn, although she is unsure why.'
-    );
+  if (topic) {
+    if (!person.askedAbout.includes(topic)) {
+      person.askedAbout.push(topic);
+    }
+
+    person.trust += 1;
+
+    const answer = story[topic];
+
+    if (answer) {
+      if (topic === 'secret' && person.trust < 2) {
+        return 'That is a rather personal question. I do not know you well enough to discuss it.';
+      }
+
+      return answer;
+    }
+  }
+
+  // Character-specific reactions to direct questions.
+  if (
+    q.includes('why') ||
+    q.includes('because') ||
+    q.includes('explain')
+  ) {
+    if (person.name === 'Mayor Margaret Whitmore') {
+      return 'Not every decision made by the council is easy to explain to someone who has only just arrived.';
+    }
+
+    if (person.name === 'Deputy Thomas Hale') {
+      return 'Sometimes the simplest explanation is the one people refuse to accept.';
+    }
+
+    if (person.name === 'Nurse Rachel Cole') {
+      return 'I wish I knew. I have been asking myself the same question.';
+    }
+
+    if (person.name === 'June Parker') {
+      return 'I do not know. But I have a feeling somebody does.';
+    }
+  }
+
+  if (
+    q.includes('photo') ||
+    q.includes('photograph') ||
+    q.includes('picture')
+  ) {
+    if (person.name === 'June Parker') {
+      return 'It was an old photograph. A woman standing outside the diner. There was writing on the back, but I could not read all of it.';
+    }
+
+    if (person.name === 'Eleanor Price') {
+      return 'There was a class photograph once. I remember one of the children being removed from it.';
+    }
+  }
+
+  if (
+    q.includes('remember') ||
+    q.includes('forget') ||
+    q.includes('memory')
+  ) {
+    if (person.name === 'Eleanor Price') {
+      return 'I remember the handwriting. I remember the classroom. But the face is gone. It is as though somebody rubbed it out.';
+    }
+
+    if (person.name === 'Dr. Samuel Bennett') {
+      return 'Memory is not a medical record. Yet I have seen people forget things they should have remembered perfectly well.';
+    }
+
+    if (person.name === 'Oliver and Maisie') {
+      return 'Sometimes the grown-ups forget the rules of our games. But we remember.';
+    }
+  }
+
+  if (
+    q.includes('police') ||
+    q.includes('sheriff') ||
+    q.includes('deputy')
+  ) {
+    if (person.name === 'Deputy Thomas Hale') {
+      return 'I am the deputy. If you have a specific concern, you can tell me. But I cannot promise you will like what I have to say.';
+    }
+
+    if (person.name === 'Daniel Reed') {
+      return 'Hale and I have known each other a long time. There are things between us that are best left alone.';
+    }
+  }
+
+  // Responses change as the player returns and asks more.
+  if (person.trust >= 3) {
+    return 'I suppose I can tell you a little more. You seem genuinely interested in understanding this place. Just be careful. People notice when you start asking questions.';
+  }
+
+  if (person.conversationCount > 2) {
+    return 'You have asked me that in a few different ways. I am not sure what else I can tell you.';
+  }
+
+  return 'I am not sure what you mean. Could you tell me a little more? I might be able to help if you ask about Evelyn, my family, the town, or something about me.';
+}
+
+function respondToResident(person, question) {
+  const answer = getResidentReply(person, question);
+
+  if (!person.askedAbout.includes('evelyn') &&
+      question.toLowerCase().includes('evelyn')) {
+    person.askedAbout.push('evelyn');
+  }
+
+  // Important story discoveries.
+  if (
+    person.name === 'Martha Ellis' &&
+    question.toLowerCase().includes('evelyn')
+  ) {
     storyStep = Math.max(storyStep, 2);
+    discoverClue(
+      'Martha remembers Evelyn',
+      'Martha remembers Evelyn sitting by the diner window. She also remembers a little girl who sometimes accompanied her.'
+    );
   }
 
-  if (person.name === 'Eleanor Price' && storyStep >= 1) {
+  if (
+    person.name === 'Eleanor Price' &&
+    question.toLowerCase().includes('evelyn')
+  ) {
+    storyStep = Math.max(storyStep, 2);
     discoverClue(
       'The schoolteacher remembers',
       'Eleanor remembers teaching a girl named Evelyn, but cannot remember what she looked like.'
     );
-    storyStep = Math.max(storyStep, 2);
   }
+
+  if (
+    person.name === 'June Parker' &&
+    (
+      question.toLowerCase().includes('photo') ||
+      question.toLowerCase().includes('photograph')
+    )
+  ) {
+    discoverClue(
+      'A photograph in the diner',
+      'June says she found an old photograph of a woman outside the diner. Martha did not want her looking at it.'
+    );
+  }
+
+  currentMessage = {
+    title: `${person.name} · ${person.role}`,
+    text: answer,
+    person
+  };
+
+  renderDialogue();
 }
 
 function showMessage(title, text) {
@@ -1077,6 +1356,7 @@ function showMessage(title, text) {
   currentMessage = { title, text };
   renderDialogue();
 }
+
 
 function renderDialogue() {
   let panel = document.getElementById('dialogue-panel');
@@ -1087,15 +1367,61 @@ function renderDialogue() {
     document.body.appendChild(panel);
   }
 
+  const person = currentMessage.person;
+
   panel.innerHTML = `
     <div class="dialogue-inner">
-      <div class="dialogue-title">${escapeHTML(currentMessage.title)}</div>
-      <div class="dialogue-text">${escapeHTML(currentMessage.text).replace(/\n/g, '<br>')}</div>
-      <div class="dialogue-hint">PRESS E OR ENTER TO CONTINUE</div>
+      <div class="dialogue-title">
+        ${escapeHTML(currentMessage.title)}
+      </div>
+
+      <div class="dialogue-text">
+        ${escapeHTML(currentMessage.text).replace(/\n/g, '<br>')}
+      </div>
+
+      ${
+        person
+          ? `
+            <form id="conversation-form">
+              <input
+                id="conversation-input"
+                type="text"
+                maxlength="300"
+                autocomplete="off"
+                placeholder="Ask ${escapeHTML(person.name)} something..."
+              >
+              <button type="submit" id="conversation-send">SEND</button>
+            </form>
+            <div class="dialogue-hint">
+              TYPE YOUR QUESTION · ENTER TO SEND · ESC TO CLOSE
+            </div>
+          `
+          : `
+            <div class="dialogue-hint">
+              PRESS E OR ENTER TO CONTINUE
+            </div>
+          `
+      }
     </div>
   `;
 
   panel.style.display = 'flex';
+
+  if (person) {
+    const form = document.getElementById('conversation-form');
+    const input = document.getElementById('conversation-input');
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+
+      const question = input.value.trim();
+      if (!question) return;
+
+      respondToResident(person, question);
+    });
+
+    input.focus();
+  }
 }
 
 function closeDialogue() {
