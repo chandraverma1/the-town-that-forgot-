@@ -1526,6 +1526,15 @@ function updateJournal() {
   `;
 }
 
+function addJournalEntry(title, text) {
+  journalEntries.push({
+    title: title,
+    text: text
+  });
+
+  updateJournal();
+}
+
 function toggleJournal() {
   if (dialogueOpen) return;
 
