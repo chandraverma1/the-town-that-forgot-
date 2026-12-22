@@ -1951,7 +1951,6 @@ function closeDialogue() {
   if (started && !journalOpen) {
     renderer.domElement.requestPointerLock();
   }
-}
 
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, char => ({
