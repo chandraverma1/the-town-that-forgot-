@@ -3038,6 +3038,8 @@ function createFlashlight() {
     1.2
   );
 
+  flashlight.visible = false;
+  
   flashlight.position.set(0, -0.1, 0);
 
   const target = new THREE.Object3D();
