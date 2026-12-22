@@ -2185,9 +2185,8 @@ function buildWorld() {
 // ============================================================
 
 function updateResidents(delta) {
-  // Resident movement will be added here.
+  // NPC movement will go here.
 }
-
 function animate() {
   requestAnimationFrame(animate);
 
