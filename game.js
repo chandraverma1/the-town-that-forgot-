@@ -1175,37 +1175,28 @@ function getOpeningLine(person) {
   return openings[person.name] || 'What would you like to know?';
 }
 
+
 function getResidentReply(person, question) {
   const q = question.toLowerCase().trim();
   const story = person.story || {};
 
-  if (!q) return 'I did not quite catch that. What did you want to ask?';
+  if (!q) return 'Sorry, I missed that. What were you asking?';
 
-  // Record the subjects the player has raised.
-  const topics = [
-    ['evelyn', 'evelyn'],
-    ['shaw', 'evelyn'],
-    ['missing', 'evelyn'],
-    ['family', 'family'],
-    ['mother', 'family'],
-    ['father', 'family'],
-    ['town', 'town'],
-    ['bellwether', 'town'],
-    ['secret', 'secret'],
-    ['hide', 'secret'],
-    ['truth', 'secret'],
-    ['you', 'personal'],
-    ['yourself', 'personal'],
-    ['life', 'personal']
-  ];
+  const has = (...words) => words.some(word => q.includes(word));
 
   let topic = null;
 
-  for (const [word, category] of topics) {
-    if (q.includes(word)) {
-      topic = category;
-      break;
-    }
+  // Recognise different ways of asking about the same subject.
+  if (has('evelyn', 'shaw', 'missing woman', 'missing girl')) {
+    topic = 'evelyn';
+  } else if (has('family', 'mother', 'father', 'parents', 'husband', 'wife', 'daughter', 'son', 'children')) {
+    topic = 'family';
+  } else if (has('bellwether', 'this town', 'the town', 'townspeople', 'locals', 'community')) {
+    topic = 'town';
+  } else if (has('secret', 'hiding', 'cover up', 'covering up', 'lie', 'lying', 'truth', 'what happened', 'what are you hiding')) {
+    topic = 'secret';
+  } else if (has('yourself', 'your life', 'your past', 'your job', 'how are you', 'what about you', 'your story')) {
+    topic = 'personal';
   }
 
   if (topic) {
@@ -1219,145 +1210,124 @@ function getResidentReply(person, question) {
 
     if (answer) {
       if (topic === 'secret' && person.trust < 2) {
-        return 'That is a rather personal question. I do not know you well enough to discuss it.';
+        return 'That is rather personal. We hardly know each other. Perhaps ask me something else first.';
       }
 
       return answer;
     }
   }
 
-  // Character-specific reactions to direct questions.
-  if (
-    q.includes('why') ||
-    q.includes('because') ||
-    q.includes('explain')
-  ) {
-    if (person.name === 'Mayor Margaret Whitmore') {
-      return 'Not every decision made by the council is easy to explain to someone who has only just arrived.';
-    }
-
-    if (person.name === 'Deputy Thomas Hale') {
-      return 'Sometimes the simplest explanation is the one people refuse to accept.';
-    }
-
-    if (person.name === 'Nurse Rachel Cole') {
-      return 'I wish I knew. I have been asking myself the same question.';
-    }
-
+  // Questions about photographs and physical evidence.
+  if (has('photo', 'photograph', 'picture', 'image')) {
     if (person.name === 'June Parker') {
-      return 'I do not know. But I have a feeling somebody does.';
+      return 'It was old. Really old. A woman was standing outside the diner. There was writing on the back, but I could not make all of it out. Martha was furious when she found me looking.';
     }
-  }
-
-  if (
-    q.includes('photo') ||
-    q.includes('photograph') ||
-    q.includes('picture')
-  ) {
-    if (person.name === 'June Parker') {
-      return 'It was an old photograph. A woman standing outside the diner. There was writing on the back, but I could not read all of it.';
-    }
-
     if (person.name === 'Eleanor Price') {
-      return 'There was a class photograph once. I remember one of the children being removed from it.';
+      return 'There was a class photograph. One of the children had been scratched out. I remember because I used to keep that photograph on my desk.';
     }
+    return 'A photograph? I cannot think of one in particular. Why do you ask?';
   }
 
-  if (
-    q.includes('remember') ||
-    q.includes('forget') ||
-    q.includes('memory')
-  ) {
+  // Questions about memory and forgetting.
+  if (has('remember', 'forget', 'forgotten', 'memory', 'memories')) {
     if (person.name === 'Eleanor Price') {
       return 'I remember the handwriting. I remember the classroom. But the face is gone. It is as though somebody rubbed it out.';
     }
-
     if (person.name === 'Dr. Samuel Bennett') {
-      return 'Memory is not a medical record. Yet I have seen people forget things they should have remembered perfectly well.';
+      return 'I have seen people forget things they should have remembered perfectly well. I cannot explain it clinically.';
     }
-
     if (person.name === 'Oliver and Maisie') {
-      return 'Sometimes the grown-ups forget the rules of our games. But we remember.';
+      return 'Sometimes grown-ups forget things we all know happened. But we remember. We write things down.';
     }
+    return 'People forget things. That is ordinary enough. What is strange is when everybody forgets the same thing.';
   }
 
-  if (
-    q.includes('police') ||
-    q.includes('sheriff') ||
-    q.includes('deputy')
-  ) {
+  // Questions about the police and the authorities.
+  if (has('police', 'sheriff', 'deputy', 'law', 'arrest')) {
     if (person.name === 'Deputy Thomas Hale') {
       return 'I am the deputy. If you have a specific concern, you can tell me. But I cannot promise you will like what I have to say.';
     }
-
     if (person.name === 'Daniel Reed') {
       return 'Hale and I have known each other a long time. There are things between us that are best left alone.';
     }
+    if (person.name === 'Mayor Margaret Whitmore') {
+      return 'The police department is perfectly capable of handling its own affairs. I would not involve yourself unnecessarily.';
+    }
+    return 'You would have to ask the deputy about that. I try not to get involved in police business.';
   }
 
-  // Responses change as the player returns and asks more.
-  if (person.trust >= 3) {
-    return 'I suppose I can tell you a little more. You seem genuinely interested in understanding this place. Just be careful. People notice when you start asking questions.';
+  // Questions about records, documents and archives.
+  if (has('record', 'records', 'document', 'archive', 'register', 'file', 'paperwork', 'newspaper')) {
+    if (person.name === 'Arthur Bell') {
+      return 'I have spent years going through the Gazette archives. There are gaps where there should be complete editions. I cannot tell you why.';
+    }
+    if (person.name === 'Nurse Rachel Cole') {
+      return 'That is exactly what troubles me. The old register exists, but some of those names are nowhere in the current system.';
+    }
+    if (person.name === 'Dr. Samuel Bennett') {
+      return 'Medical records are supposed to be carefully maintained. I have never been comfortable with what went missing.';
+    }
+    if (person.name === 'Mayor Margaret Whitmore') {
+      return 'Municipal records are not always as straightforward as people imagine. Some things are archived, some are amended.';
+    }
+    return 'I do not know much about the records. You might want to ask someone who works with them.';
   }
 
-  if (person.conversationCount > 2) {
-    return 'You have asked me that in a few different ways. I am not sure what else I can tell you.';
+  // Questions about leaving town or people disappearing.
+  if (has('leave', 'leaving', 'left town', 'disappear', 'disappeared', 'gone away', 'moved away')) {
+    if (person.name === 'Frank Miller') {
+      return 'People come and go. I have seen plenty of cars leave this town. What bothers me is how quickly everyone stops asking where they went.';
+    }
+    if (person.name === 'Daniel Reed') {
+      return 'I have thought about leaving myself. Sometimes staying is easier than explaining why you want to go.';
+    }
+    if (person.name === 'June Parker') {
+      return 'I am saving up to leave. I do not want to spend my whole life here. Is that so terrible?';
+    }
+    if (person.name === 'Lucy Harris') {
+      return 'My mother says people who leave have their reasons. But she gets upset whenever I ask about the people who used to live here.';
+    }
+    return 'People leave for all sorts of reasons. At least, that is what everyone says.';
   }
 
-  return 'I am not sure what you mean. Could you tell me a little more? I might be able to help if you ask about Evelyn, my family, the town, or something about me.';
-}
+  // Questions about why someone is behaving strangely.
+  if (has('why', 'explain', 'reason', 'what do you mean')) {
+    const reactions = {
+      'Arthur Bell': 'Because there are things in this town that do not add up. I was hoping you might be able to tell me why.',
+      'Martha Ellis': 'I suppose I am being careful. You learn to be careful when you have lived somewhere this long.',
+      'Frank Miller': 'Some questions have a way of becoming difficult. That is all I mean.',
+      'Eleanor Price': 'I wish I could explain it. I have been trying to understand it myself.',
+      'Daniel Reed': 'Because I have seen what happens when people start digging into the past.',
+      'Lucy Harris': 'I do not know. Adults never seem to give a proper answer.',
+      'Mayor Margaret Whitmore': 'Not every decision made by the council is easy to explain to someone who has only just arrived.',
+      'Deputy Thomas Hale': 'Sometimes the simplest explanation is the one people refuse to accept.',
+      'Dr. Samuel Bennett': 'I wish I knew. I have been asking myself the same question.',
+      'Nurse Rachel Cole': 'I have been wondering the same thing. I just do not say it aloud very often.',
+      'June Parker': 'I do not know. But I have a feeling somebody does.',
+      'Oliver and Maisie': 'Because grown-ups are strange. They say one thing and then do another.'
+    };
 
-function respondToResident(person, question) {
-  const answer = getResidentReply(person, question);
-
-  if (!person.askedAbout.includes('evelyn') &&
-      question.toLowerCase().includes('evelyn')) {
-    person.askedAbout.push('evelyn');
+    return reactions[person.name] || 'I am not sure how to explain it.';
   }
 
-  // Important story discoveries.
-  if (
-    person.name === 'Martha Ellis' &&
-    question.toLowerCase().includes('evelyn')
-  ) {
-    storyStep = Math.max(storyStep, 2);
-    discoverClue(
-      'Martha remembers Evelyn',
-      'Martha remembers Evelyn sitting by the diner window. She also remembers a little girl who sometimes accompanied her.'
-    );
-  }
-
-  if (
-    person.name === 'Eleanor Price' &&
-    question.toLowerCase().includes('evelyn')
-  ) {
-    storyStep = Math.max(storyStep, 2);
-    discoverClue(
-      'The schoolteacher remembers',
-      'Eleanor remembers teaching a girl named Evelyn, but cannot remember what she looked like.'
-    );
-  }
-
-  if (
-    person.name === 'June Parker' &&
-    (
-      question.toLowerCase().includes('photo') ||
-      question.toLowerCase().includes('photograph')
-    )
-  ) {
-    discoverClue(
-      'A photograph in the diner',
-      'June says she found an old photograph of a woman outside the diner. Martha did not want her looking at it.'
-    );
-  }
-
-  currentMessage = {
-    title: `${person.name} · ${person.role}`,
-    text: answer,
-    person
+  // More personal, character-specific replies for questions we do not recognise.
+  const fallback = {
+    'Arthur Bell': 'Look, I have a newspaper to run. But if you find something interesting, bring it to me. I would rather hear it from you than read about it somewhere else.',
+    'Martha Ellis': 'You know, you can ask me things. I might not answer everything, but I am a better listener than people give me credit for.',
+    'Frank Miller': 'I am not much of a talker. If you have a particular question, ask it plainly.',
+    'Eleanor Price': 'That is an interesting question. I am afraid I need a little more to go on. My memory is not what it used to be.',
+    'Daniel Reed': 'You journalists always want a straight answer. Sometimes there is not one.',
+    'Lucy Harris': 'I do not really know. You could ask me something else, though. I like talking to someone who listens.',
+    'Mayor Margaret Whitmore': 'I am afraid I have other matters to attend to. If you have a question about town business, be specific.',
+    'Deputy Thomas Hale': 'Could you be more specific? I would not want to give you the wrong impression.',
+    'Dr. Samuel Bennett': 'I would be happy to discuss that, but I am not quite sure what you are asking.',
+    'Nurse Rachel Cole': 'I might know something about that. Could you explain what you mean?',
+    'June Parker': 'I could tell you a few things, actually. Just ask me properly. I am not as discreet as Martha would like.',
+    'Oliver and Maisie': 'Can you ask that in a different way? We know lots of things. Just not always the grown-up words for them.'
   };
 
-  renderDialogue();
+  return fallback[person.name] ||
+    'I am not quite sure what you mean. Could you explain a little more?';
 }
 
 function showMessage(title, text) {
@@ -2054,11 +2024,25 @@ function startGame() {
   updateObjective();
 }
 
+
 function setupInput() {
   document.addEventListener('keydown', event => {
+    const typing = event.target &&
+      (event.target.tagName === 'INPUT' ||
+       event.target.tagName === 'TEXTAREA');
+
+    // Let the conversation input handle its own typing.
+    if (typing) {
+      if (event.code === 'Escape' && dialogueOpen) {
+        event.preventDefault();
+        closeDialogue();
+      }
+      return;
+    }
+
     keys[event.code] = true;
 
-    if (event.code === 'KeyE') {
+    if (event.code === 'KeyE' && !dialogueOpen) {
       interact();
     }
 
@@ -2072,16 +2056,16 @@ function setupInput() {
     }
 
     if (
-  event.code === 'Enter' &&
-  dialogueOpen &&
-  !currentMessage?.person
-) {
-  closeDialogue();
-}
+      event.code === 'Enter' &&
+      dialogueOpen &&
+      !currentMessage?.person
+    ) {
+      closeDialogue();
+    }
 
-if (event.code === 'Escape' && dialogueOpen) {
-  closeDialogue();
-}
+    if (event.code === 'Escape' && dialogueOpen) {
+      closeDialogue();
+    }
   });
 
   document.addEventListener('keyup', event => {
