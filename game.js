@@ -807,7 +807,7 @@ function makeResident(name, role, x, z, route, dialogue) {
 
   scene.add(group);
 
-  const resident = {
+    const resident = {
     name,
     role,
     group,
@@ -815,11 +815,22 @@ function makeResident(name, role, x, z, route, dialogue) {
     routeIndex: 0,
     speed: 0.65 + Math.random() * 0.25,
     dialogue,
+
+    // Movement and daily routine.
+    waitTimer: 1 + Math.random() * 3,
+    activity: 'Going about their day',
+    walking: false,
+
+    // Animation.
     phase: Math.random() * 10,
+    idlePhase: Math.random() * 10,
     leftLeg,
     rightLeg,
     leftArm,
     rightArm,
+    torso,
+
+    // Personal details.
     homeX: x,
     homeZ: z
   };
@@ -923,25 +934,95 @@ function buildResidents() {
 function updateResidents(delta) {
   for (const person of residents) {
     const target = person.route[person.routeIndex];
+
     const dx = target[0] - person.group.position.x;
     const dz = target[1] - person.group.position.z;
     const distance = Math.hypot(dx, dz);
 
-    if (distance < 0.5) {
-      person.routeIndex = (person.routeIndex + 1) % person.route.length;
+    person.walking = false;
+
+    // Residents pause when they reach their destinations.
+    if (person.waitTimer > 0) {
+      person.waitTimer -= delta;
+      person.activity = 'Taking a moment';
+
+    } else if (distance < 0.55) {
+      person.routeIndex =
+        (person.routeIndex + 1) % person.route.length;
+
+      // Different residents spend different amounts of time
+      // at different destinations.
+      person.waitTimer = 3 + Math.random() * 6;
+
+      person.activity = 'Going about their day';
+
     } else {
+      // Walk towards the next destination.
       const step = Math.min(distance, person.speed * delta);
+
       person.group.position.x += (dx / distance) * step;
       person.group.position.z += (dz / distance) * step;
+
       person.group.rotation.y = Math.atan2(dx, dz);
+      person.walking = true;
     }
 
-    person.phase += delta * 5;
-    const swing = Math.sin(person.phase) * 0.35;
-    person.leftLeg.rotation.x = swing;
-    person.rightLeg.rotation.x = -swing;
-    person.leftArm.rotation.x = -swing * 0.6;
-    person.rightArm.rotation.x = swing * 0.6;
+    // Natural walking animation.
+    if (person.walking) {
+      person.phase += delta * 7;
+
+      const swing = Math.sin(person.phase) * 0.38;
+
+      person.leftLeg.rotation.x = swing;
+      person.rightLeg.rotation.x = -swing;
+      person.leftArm.rotation.x = -swing * 0.65;
+      person.rightArm.rotation.x = swing * 0.65;
+
+    } else {
+      // Subtle movement while standing still.
+      person.idlePhase += delta * 1.5;
+
+      const breathing = Math.sin(person.idlePhase) * 0.025;
+
+      person.leftLeg.rotation.x *= 0.85;
+      person.rightLeg.rotation.x *= 0.85;
+      person.leftArm.rotation.x *= 0.85;
+      person.rightArm.rotation.x *= 0.85;
+
+      person.torso.scale.y = 1 + breathing;
+    }
+
+    // Occasionally, residents look towards nearby people.
+    if (!person.walking) {
+      let closestPerson = null;
+      let closestDistance = 3.5;
+
+      for (const other of residents) {
+        if (other === person) continue;
+
+        const socialDistance = Math.hypot(
+          other.group.position.x - person.group.position.x,
+          other.group.position.z - person.group.position.z
+        );
+
+        if (socialDistance < closestDistance) {
+          closestDistance = socialDistance;
+          closestPerson = other;
+        }
+      }
+
+      if (closestPerson) {
+        const lookX =
+          closestPerson.group.position.x - person.group.position.x;
+        const lookZ =
+          closestPerson.group.position.z - person.group.position.z;
+
+        const targetRotation = Math.atan2(lookX, lookZ);
+
+        person.group.rotation.y +=
+          (targetRotation - person.group.rotation.y) * delta * 1.5;
+      }
+    }
   }
 }
 
