@@ -2001,7 +2001,7 @@ function canMoveTo(x, z) {
 }
 
 function updateMovement(delta) {
-  if (!started || dialogueOpen || journalOpen || !pointerLocked) return;
+  if (!started || dialogueOpen || journalOpen) return;
 
   const direction = new THREE.Vector3();
 
@@ -2183,6 +2183,10 @@ function buildWorld() {
 // ============================================================
 // ANIMATION
 // ============================================================
+
+function updateResidents(delta) {
+  // Resident movement will be added here.
+}
 
 function animate() {
   requestAnimationFrame(animate);
