@@ -45,7 +45,7 @@ function addJournalEntry(title, text) {
 const materials = {};
 
 const town = {
-  playerSpeed: 5,
+  playerSpeed: 7,
   playerRadius: 0.42,
   time: 0,
   weather: 'mist'
