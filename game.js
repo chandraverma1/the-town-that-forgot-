@@ -1050,7 +1050,7 @@ function makeBuilding(options = {}) {
     }
   );
 
-  // Building collision.
+    // Building collision.
   addCollider(
     x,
     z - depth / 2,
@@ -1065,45 +1065,46 @@ function makeBuilding(options = {}) {
     depth / 2
   );
 
-  /// Front-wall collision: leave a gap where the entrance door is.
-if (frontDoor) {
-  const left = doorX - doorWidth / 2;
-  const right = doorX + doorWidth / 2;
-
-  // Wall section to the left of the doorway.
-  if (left > -width / 2) {
-    addCollider(
-      x + (-width / 2 + left) / 2,
-      z + frontZ,
-      (left + width / 2) / 2,
-      0.25
-    );
-  }
-
-  // Wall section to the right of the doorway.
-  if (right < width / 2) {
-    addCollider(
-      x + (right + width / 2) / 2,
-      z + frontZ,
-      (width / 2 - right) / 2,
-      0.25
-    );
-  }
-} else {
-  // No doorway: the entire front wall blocks movement.
   addCollider(
-    x,
-    z + frontZ,
-    width / 2,
-    0.25
+    x + width / 2,
+    z,
+    0.25,
+    depth / 2
   );
-}
-return group;
-}
+
+  // Front-wall collision: leave a gap where the entrance door is.
+  if (frontDoor) {
+    const left = doorX - doorWidth / 2;
+    const right = doorX + doorWidth / 2;
+
+    if (left > -width / 2) {
+      addCollider(
+        x + (-width / 2 + left) / 2,
+        z + frontZ,
+        (left + width / 2) / 2,
+        0.25
+      );
+    }
+
+    if (right < width / 2) {
+      addCollider(
+        x + (right + width / 2) / 2,
+        z + frontZ,
+        (width / 2 - right) / 2,
+        0.25
+      );
+    }
+  } else {
+    addCollider(
+      x,
+      z + frontZ,
+      width / 2,
+      0.25
+    );
+  }
 
   return group;
 }
-
 
 function buildDinerInterior(diner) {
   // Floor and ceiling.
