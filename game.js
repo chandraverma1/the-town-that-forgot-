@@ -3511,6 +3511,8 @@ function createNightSky() {
     350
   );
 
+  camera.clearViewOffset();
+
   camera.position.set(
     -7.5,
     1.7,
