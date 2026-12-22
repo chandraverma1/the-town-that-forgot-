@@ -1160,7 +1160,7 @@ function getOpeningLine(person) {
     'Dr. Samuel Bennett': 'I am between appointments. What would you like to know?',
     'Nurse Rachel Cole': 'Hello. I was wondering when you might come back.',
     'June Parker': 'Oh, good. Someone interesting to talk to.',
-    'Oliver and Maisie': 'It's the newspaper person!'
+    'Oliver and Maisie': 'It is the newspaper person!'
   };
 
   return openings[person.name] || 'What would you like to know?';
