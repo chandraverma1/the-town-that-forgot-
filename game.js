@@ -3330,45 +3330,6 @@ function createNightSky() {
   // Moon position.
   const moonPosition = new THREE.Vector3(-65, 105, -300);
 
-
-  // Moon glow.
-  const glowCanvas = document.createElement('canvas');
-  glowCanvas.width = 256;
-  glowCanvas.height = 256;
-
-  const context = glowCanvas.getContext('2d');
-
-  const gradient = context.createRadialGradient(
-    128, 128, 5,
-    128, 128, 128
-  );
-
-  gradient.addColorStop(0, 'rgba(210,220,255,0.42)');
-  gradient.addColorStop(0.25, 'rgba(160,180,255,0.18)');
-  gradient.addColorStop(0.6, 'rgba(120,145,220,0.06)');
-  gradient.addColorStop(1, 'rgba(100,120,200,0)');
-
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, 256, 256);
-
-  const glowTexture = new THREE.CanvasTexture(glowCanvas);
-
-  const moonGlow = new THREE.Mesh(
-  new THREE.PlaneGeometry(45, 45),
-  new THREE.MeshBasicMaterial({
-    map: glowTexture,
-    transparent: true,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    depthTest: false,
-    side: THREE.DoubleSide
-  })
-);
-
-moonGlow.position.copy(moonPosition);
-moonGlow.renderOrder = -998;
-scene.add(moonGlow);
-
   // Moon.
   const moon = new THREE.Mesh(
     new THREE.SphereGeometry(6, 32, 32),
