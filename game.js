@@ -2488,6 +2488,11 @@ function init() {
 
   // Build after materials and renderer are ready.
   buildWorld();
+  function init() {
+  // ...your setup code above...
+
+  // Build after materials and renderer are ready.
+  buildWorld();
   setupInput();
 
   addJournalEntry(
@@ -2498,5 +2503,5 @@ function init() {
   updateObjective();
   animate();
 }
-    
+
 init();
